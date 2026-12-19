@@ -8,7 +8,9 @@ import { Link } from "react-router-dom";
 import { useStore } from "../../context/StoreContext";
 import ReviewsSlider from "../../components/store/ReviewsSlider";
 import FeaturedBrands from "../../components/store/FeaturedBrands";
-import { withStore, homeCategories } from "../../lib/tenant";
+import { withStore, homeCategories, mixGroups } from "../../lib/tenant";
+import { useCategoryFilter } from "../../lib/useCategoryFilter";
+import CategoryTabs from "../../components/store/CategoryTabs";
 import { inr } from "../../lib/money";
 import { useAutoRefresh } from "../../lib/useAutoRefresh";
 
@@ -35,7 +37,7 @@ function Tile({ p }) {
 
 export default function HavenHome() {
   const { config, api } = useStore();
-  const cats = config?.categories || [];      // fetch products from EVERY category
+  const { selected, setSelected, cats, multi } = useCategoryFilter(config); // All = every category mixed
   const homeCats = homeCategories(config);    // which categories show as home tiles ("on home")
   const refresh = useAutoRefresh();
 
@@ -55,7 +57,7 @@ export default function HavenHome() {
   const alloc = useMemo(() => {
     const gs = groups || [];
     const used = new Set();
-    const flat = gs.flatMap((g) => g.items);
+    const flat = mixGroups(gs); // mix products across categories, not one-then-next
     const catTiles = gs.map((g) => {
       const pick = g.items.find((p) => !used.has(keyOf(p)));
       if (pick) used.add(keyOf(pick));
@@ -101,6 +103,13 @@ export default function HavenHome() {
           </div>
         </div>
       </section>
+
+      {/* ---------------- CATEGORY SWITCHER ---------------- */}
+      {multi && (
+        <section className="max-w-[1440px] mx-auto px-4 md:px-10 pt-10 md:pt-16">
+          <CategoryTabs categories={config?.categories || []} selected={selected} onSelect={setSelected} />
+        </section>
+      )}
 
       {/* ---------------- CATEGORY STRIP ---------------- */}
       {strip.length > 0 && (

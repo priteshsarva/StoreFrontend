@@ -9,9 +9,11 @@ import { Link } from "react-router-dom";
 import { Heart, ArrowRight, ArrowLeft, Star, Truck, ShieldCheck, RotateCcw, Headphones } from "lucide-react";
 import { useStore } from "../../context/StoreContext";
 import { useWishlist } from "../../context/WishlistContext";
-import { withStore, homeCategories } from "../../lib/tenant";
+import { withStore, homeCategories, mixGroups } from "../../lib/tenant";
 import { inr } from "../../lib/money";
 import { useAutoRefresh } from "../../lib/useAutoRefresh";
+import { useCategoryFilter } from "../../lib/useCategoryFilter";
+import CategoryTabs from "../../components/store/CategoryTabs";
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
 const newTab = { target: "_blank", rel: "noopener noreferrer" };
@@ -116,7 +118,7 @@ const FEATURES = [
 
 export default function DripHome() {
   const { config, api } = useStore();
-  const cats = config?.categories || [];
+  const { selected, setSelected, cats, multi } = useCategoryFilter(config);
   const homeCats = homeCategories(config);
   const refresh = useAutoRefresh();
 
@@ -145,8 +147,7 @@ export default function DripHome() {
   const alloc = useMemo(() => {
     const gs = groups || [];
     const used = new Set();
-    const flat = [];
-    for (let i = 0; ; i++) { const row = gs.map((g) => g.items[i]).filter(Boolean); if (!row.length) break; flat.push(...row); }
+    const flat = mixGroups(gs); // mix products across categories, not one-then-next
     const take = (n) => { const out = []; for (const p of flat) { if (out.length >= n) break; if (!used.has(keyOf(p))) { used.add(keyOf(p)); out.push(p); } } return out; };
     const takeImg = (n) => { const out = []; for (const p of flat) { if (out.length >= n) break; if (p.thumbnail && !used.has(keyOf(p))) { used.add(keyOf(p)); out.push(p); } } return out; };
     // category tiles (image-led) for the "Shop by category" grid
@@ -206,6 +207,14 @@ export default function DripHome() {
           </div>
         </div>
       </section>
+
+      {/* ---------------- CATEGORY SWITCHER ---------------- */}
+      {multi && (
+        <section className="max-w-[1280px] mx-auto px-5 md:px-8 pb-2"
+          style={{ "--cat-fg": "var(--d-ink)", "--cat-line": "var(--d-line)", "--cat-active-bg": "var(--d-ink)", "--cat-active-fg": "var(--d-paper)" }}>
+          <CategoryTabs categories={config?.categories || []} selected={selected} onSelect={setSelected} />
+        </section>
+      )}
 
       {/* ---------------- TRUST STRIP ---------------- */}
       <section className="border-y" style={{ borderColor: "var(--d-line)", background: "var(--d-grey)" }}>

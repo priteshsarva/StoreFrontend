@@ -9,6 +9,8 @@ import StoreHero from "../../components/store/StoreHero";
 import SectionHeading from "../../components/store/SectionHeading";
 import WhatsAppPromoBar from "../../components/store/WhatsAppPromoBar";
 import ProductRail from "../../components/store/ProductRail";
+import CategoryTabs from "../../components/store/CategoryTabs";
+import { useCategoryFilter } from "../../lib/useCategoryFilter";
 import ProductCard from "../../components/store/ProductCard";
 import ReviewsSlider from "../../components/store/ReviewsSlider";
 import { withStore } from "../../lib/tenant";
@@ -35,6 +37,9 @@ export default function OriginalHome() {
   const [byCat, setByCat] = useState(null); // { [category]: product[] }
   const [allProducts, setAllProducts] = useState(null); // mixed rail across every category
   const multiCat = categories.length > 1;
+  // Top-level category switcher: null = All (every category's sections shown).
+  const { selected, setSelected } = useCategoryFilter(config);
+  const renderCats = selected && categories.includes(selected) ? [selected] : categories;
   const refresh = useAutoRefresh();
 
   useEffect(() => {
@@ -72,6 +77,15 @@ export default function OriginalHome() {
       <StoreHero />
       <WhatsAppPromoBar />
 
+      {/* Top-level category switcher — All (mixed) by default */}
+      {multiCat && (
+        <section>
+          <div className="container mx-auto px-4 pt-8">
+            <CategoryTabs categories={categories} selected={selected} onSelect={setSelected} />
+          </div>
+        </section>
+      )}
+
       {/* Browse categories — only when the vendor sells more than one, else it's noise */}
       {categories.length > 1 && (
         <section>
@@ -92,7 +106,7 @@ export default function OriginalHome() {
       {byCat === null ? (
         <div className="text-center py-20 text-muted">Loading products…</div>
       ) : (
-        categories.map((c) => {
+        renderCats.map((c) => {
           const { rail = [], grid = [] } = catAlloc.map[c] || {};
           if (!rail.length && !grid.length) return null;
           return (
@@ -130,7 +144,7 @@ export default function OriginalHome() {
 
       {/* All Products — a mixed rail across every category, with a "shop all" that
           opens the full mixed listing. Only for multi-category stores. */}
-      {multiCat && allRail.length > 0 && (
+      {multiCat && !selected && allRail.length > 0 && (
         <section>
           <SectionHeading eyebrow="Everything">All products</SectionHeading>
           <div className="max-w-screen-xl mx-auto px-4 lg:px-6 pb-10">

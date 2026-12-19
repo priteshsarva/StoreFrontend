@@ -10,7 +10,9 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useStore } from "../../context/StoreContext";
 import ReviewsSlider from "../../components/store/ReviewsSlider";
 import FeaturedBrands from "../../components/store/FeaturedBrands";
-import { withStore, homeCategories } from "../../lib/tenant";
+import { withStore, homeCategories, mixGroups } from "../../lib/tenant";
+import { useCategoryFilter } from "../../lib/useCategoryFilter";
+import CategoryTabs from "../../components/store/CategoryTabs";
 import { inr } from "../../lib/money";
 import { useAutoRefresh } from "../../lib/useAutoRefresh";
 
@@ -50,7 +52,7 @@ function CircularText({ text }) {
 
 export default function AtelierHome() {
   const { config, api } = useStore();
-  const cats = config?.categories || [];      // fetch products from EVERY category
+  const { selected, setSelected, cats, multi } = useCategoryFilter(config); // All = every category mixed
   const homeCats = homeCategories(config);    // which categories show as home cards ("on home")
 
   const refresh = useAutoRefresh();
@@ -64,7 +66,7 @@ export default function AtelierHome() {
     ).then(setGroups).catch(() => setGroups([]));
   }, [cats.join("|"), refresh]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const pool = useMemo(() => (groups || []).flatMap((g) => g.items).filter((p) => p.thumbnail), [groups]);
+  const pool = useMemo(() => mixGroups(groups).filter((p) => p.thumbnail), [groups]); // mix across categories
   const catCards = useMemo(() => (groups || []).filter((g) => homeCats.includes(g.cat) && g.items.some((i) => i.thumbnail)).slice(0, 3), [groups, homeCats.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hero = config?.hero || {};
@@ -124,6 +126,14 @@ export default function AtelierHome() {
           </div>
         </div>
       </section>
+
+      {/* ---------------- CATEGORY SWITCHER ---------------- */}
+      {multi && (
+        <section className="max-w-[1440px] mx-auto px-4 md:px-10 pt-12 md:pt-20"
+          style={{ "--cat-fg": "var(--color-ink)", "--cat-line": "var(--color-line)", "--cat-active-bg": "var(--color-ink)", "--cat-active-fg": "var(--store-bg, #fff)" }}>
+          <CategoryTabs categories={config?.categories || []} selected={selected} onSelect={setSelected} />
+        </section>
+      )}
 
       {/* ---------------- CATEGORY CARDS ----------------
           Columns follow the category count so a single-category store gets one

@@ -28,6 +28,7 @@ import PolicyPage from './pages/store/PolicyPage.jsx';
 import FaqPage from './pages/store/FaqPage.jsx';
 import WishlistPage from './pages/store/WishlistPage.jsx';
 import StoreNotFound from './pages/store/StoreNotFound.jsx';
+import StoreLoader from './components/store/StoreLoader.jsx';
 
 import ScrollToTop from './components/ScrollToTop.jsx';
 import RouteTracker from './components/RouteTracker.jsx';
@@ -127,10 +128,17 @@ function AppShell() {
     initPreline();
   }, [location.pathname]);
 
-  if (status === 'loading') return <div className="min-h-screen" />;
-  if (status !== 'ready') return <StoreNotFound reason={status} />;
-
-  return (
+  // Branded full-screen loader covers the WHOLE initial load — config fetch
+  // (status 'loading') AND the first product paint — then reveals the page. It
+  // reloads on a failed config fetch (bounded), so a transient error self-heals.
+  // 'not-found' isn't transient → skip the loader and show the store's 404.
+  // One stable loader instance, so its counter carries across the
+  // loading → ready transition without remounting/resetting.
+  const loader = status !== 'not-found' ? <StoreLoader /> : null;
+  const content =
+    status === 'loading' ? <div className="min-h-screen" />
+    : status !== 'ready' ? <StoreNotFound reason={status} />
+    : (
     <CartProvider>
       <WishlistProvider>
         <CustomerAuthProvider>
@@ -167,7 +175,9 @@ function AppShell() {
         </CustomerAuthProvider>
       </WishlistProvider>
     </CartProvider>
-  );
+    );
+
+  return <>{loader}{content}</>;
 }
 
 const App = () => (

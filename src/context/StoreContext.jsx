@@ -1,10 +1,31 @@
 // Resolves which vendor this page load belongs to and loads their branding.
 // Every other provider (cart, customer auth) and every page reads from here —
 // this is what makes one deploy serve every vendor's storefront.
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
 import { resolveSlug, storeApi } from "../lib/storeApi";
 
 const StoreCtx = createContext(null);
+
+// The vendor's theme lives inside the config, which arrives over the network — so
+// the very first paint (incl. the loading screen) would otherwise show the
+// DEFAULT palette and then snap to the brand colours. We cache the last-known
+// theme per store in localStorage and re-apply it synchronously on mount, so a
+// returning visitor's loader starts in the brand colours with no flash.
+const themeCacheKey = (slug) => `spp_theme:${slug}`;
+function readThemeCache(slug) {
+  try { return JSON.parse(localStorage.getItem(themeCacheKey(slug)) || "null"); }
+  catch { return null; }
+}
+function writeThemeCache(slug, data) {
+  try { localStorage.setItem(themeCacheKey(slug), JSON.stringify(data)); }
+  catch { /* ignore (private mode / blocked storage) */ }
+}
+// ?palette=default|brand overrides the saved mode without persisting (portal preview).
+function effectiveMode(savedMode) {
+  try { const o = new URLSearchParams(window.location.search).get("palette"); if (o === "default" || o === "brand") return o; }
+  catch { /* ignore */ }
+  return savedMode;
+}
 
 // --- palette helpers ----------------------------------------------------------
 function hexToRgb(hex) {
@@ -63,6 +84,9 @@ export function StoreProvider({ children }) {
   const [slug] = useState(resolveSlug);
   const [config, setConfig] = useState(null);
   const [status, setStatus] = useState("loading"); // loading | ready | not-found | error
+  // Last-known store name from a previous visit, so the loader can show the real
+  // name on the first paint instead of a slug-derived guess (no name "flash").
+  const [cachedName] = useState(() => readThemeCache(slug)?.store_name || null);
   const api = storeApi(slug);
 
   function loadConfig() {
@@ -70,10 +94,21 @@ export function StoreProvider({ children }) {
     api.config()
       // page_view (with path + time-on-page) is fired by <RouteTracker/> on every
       // navigation, incl. the first render after a demo store is preview-unlocked.
-      .then((c) => { setConfig(c); setStatus("ready"); })
+      .then((c) => {
+        setConfig(c); setStatus("ready");
+        // remember the theme + name so the next load's first paint is on-brand
+        writeThemeCache(slug, { theme: c.theme || null, palette_mode: c?.theme?.palette_mode, store_name: c.store_name });
+      })
       .catch((e) => setStatus(e.status === 404 ? "not-found" : "error"));
   }
   useEffect(loadConfig, [slug]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Before the config fetch resolves, paint the cached brand theme so the loading
+  // screen opens in the store's colours instead of the default palette.
+  useLayoutEffect(() => {
+    const cached = readThemeCache(slug);
+    if (cached?.theme && effectiveMode(cached.palette_mode) !== "default") applyTheme(cached.theme);
+  }, [slug]);
 
   useEffect(() => {
     // palette_mode "default" = ignore the vendor's brand colours and let the
@@ -129,7 +164,7 @@ export function StoreProvider({ children }) {
   }, [gated]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <StoreCtx.Provider value={{ slug, config, status, api }}>
+    <StoreCtx.Provider value={{ slug, config, status, api, cachedName }}>
       {gated
         ? (autoUnlocking ? null : <PreviewGate api={api} config={config} onUnlock={loadConfig} />)
         : <>{config?.preview && <PreviewBanner />}{children}</>}

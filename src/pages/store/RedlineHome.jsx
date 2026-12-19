@@ -9,7 +9,9 @@ import { ArrowRight, Wrench, Truck, ShieldCheck, Car } from "lucide-react";
 import { useStore } from "../../context/StoreContext";
 import ReviewsSlider from "../../components/store/ReviewsSlider";
 import FeaturedBrands from "../../components/store/FeaturedBrands";
-import { withStore, homeCategories } from "../../lib/tenant";
+import { withStore, homeCategories, mixGroups } from "../../lib/tenant";
+import { useCategoryFilter } from "../../lib/useCategoryFilter";
+import CategoryTabs from "../../components/store/CategoryTabs";
 import { inr } from "../../lib/money";
 import { useAutoRefresh } from "../../lib/useAutoRefresh";
 
@@ -50,7 +52,7 @@ const BENEFITS = [
 
 export default function RedlineHome() {
   const { config, api } = useStore();
-  const cats = config?.categories || [];      // fetch products from EVERY category
+  const { selected, setSelected, cats, multi } = useCategoryFilter(config); // All = every category mixed
   const homeCats = homeCategories(config);    // which categories show as home tiles ("on home")
   const refresh = useAutoRefresh();
 
@@ -71,7 +73,7 @@ export default function RedlineHome() {
   const alloc = useMemo(() => {
     const gs = groups || [];
     const used = new Set();
-    const flat = gs.flatMap((g) => g.items);
+    const flat = mixGroups(gs); // mix products across categories, not one-then-next
     // one representative image per category first (marks them used)
     const catTiles = gs.map((g) => {
       const pick = g.items.find((p) => !used.has(keyOf(p)));
@@ -119,16 +121,11 @@ export default function RedlineHome() {
         </div>
       </section>
 
-      {/* ---------------- CATEGORY STRIP ---------------- */}
-      {cats.length > 0 && (
+      {/* ---------------- CATEGORY SWITCHER ---------------- */}
+      {multi && (
         <section className="border-b border-[var(--color-line)] bg-[var(--store-bg)]">
-          <div className="max-w-[1440px] mx-auto px-4 md:px-10 flex gap-2 overflow-x-auto r-scroll py-4">
-            {cats.map((c) => (
-              <Link key={c} to={withStore(`/c/${encodeURIComponent(c)}`)}
-                className="flex-none uppercase text-[11px] tracking-[0.12em] font-semibold px-4 py-2 border border-[var(--color-line)] hover:border-[var(--color-ink)] hover:bg-[var(--store-secondary)] hover:text-white transition-colors">
-                {cap(c)}
-              </Link>
-            ))}
+          <div className="max-w-[1440px] mx-auto px-4 md:px-10 py-4">
+            <CategoryTabs categories={config?.categories || []} selected={selected} onSelect={setSelected} />
           </div>
         </section>
       )}

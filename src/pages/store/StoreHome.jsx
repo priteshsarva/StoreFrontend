@@ -14,9 +14,9 @@ import HavenHome from "./HavenHome";
 import CarryHome from "./CarryHome";
 import DripHome from "./DripHome";
 
-export default function StoreHome() {
-  const { config } = useStore();
-  if (!config) return <div className="min-h-[60vh]" />;
+// Pick the home layout for the resolved config (null while config is loading).
+function homePage(config) {
+  if (!config) return null;
 
   // ?preset= overrides the saved layout WITHOUT persisting — powers the portal's
   // live layout preview so an owner can see each template before committing.
@@ -45,4 +45,9 @@ export default function StoreHome() {
 
   // default: the original look
   return <OriginalHome />;
+}
+
+export default function StoreHome() {
+  const { config } = useStore();
+  return homePage(config) || <div className="min-h-[60vh]" />;
 }

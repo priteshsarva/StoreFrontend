@@ -10,9 +10,11 @@ import { useStore } from "../../context/StoreContext";
 import { useWishlist } from "../../context/WishlistContext";
 import ReviewsSlider from "../../components/store/ReviewsSlider";
 import FeaturedBrands from "../../components/store/FeaturedBrands";
-import { withStore, homeCategories } from "../../lib/tenant";
+import { withStore, homeCategories, mixGroups } from "../../lib/tenant";
 import { inr } from "../../lib/money";
 import { useAutoRefresh } from "../../lib/useAutoRefresh";
+import { useCategoryFilter } from "../../lib/useCategoryFilter";
+import CategoryTabs from "../../components/store/CategoryTabs";
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
 const newTab = { target: "_blank", rel: "noopener noreferrer" };
@@ -85,7 +87,7 @@ function LookTile({ t, ratio }) {
 
 export default function CarryHome() {
   const { config, api } = useStore();
-  const cats = config?.categories || [];      // fetch products from EVERY category
+  const { selected, setSelected, cats, multi } = useCategoryFilter(config); // All = every category mixed
   const homeCats = homeCategories(config);    // which categories show as tiles ("on home")
   const refresh = useAutoRefresh();
 
@@ -113,8 +115,7 @@ export default function CarryHome() {
     const gs = groups || [];
     const used = new Set();
     // interleave the categories so the first grid is not all one category
-    const flat = [];
-    for (let i = 0; ; i++) { const row = gs.map((g) => g.items[i]).filter(Boolean); if (!row.length) break; flat.push(...row); }
+    const flat = mixGroups(gs); // mix products across categories, not one-then-next
     const catTiles = gs.map((g) => {
       const pick = g.items.find((p) => !used.has(keyOf(p)));
       if (pick) used.add(keyOf(pick));
@@ -178,6 +179,14 @@ export default function CarryHome() {
           </div>
         )}
       </section>
+
+      {/* ---------------- CATEGORY SWITCHER ---------------- */}
+      {multi && (
+        <section className="max-w-[1280px] mx-auto px-4 md:px-8 pt-8 md:pt-12"
+          style={{ "--cat-fg": "var(--k-ink)", "--cat-line": "var(--k-line)", "--cat-active-bg": "var(--k-ink)", "--cat-active-fg": "var(--k-paper)" }}>
+          <CategoryTabs categories={config?.categories || []} selected={selected} onSelect={setSelected} />
+        </section>
+      )}
 
       {/* ---------------- THE COLLECTION ---------------- */}
       {collection.length > 0 && (

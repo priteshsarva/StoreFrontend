@@ -14,6 +14,7 @@ import ReviewsSlider from "../../components/store/ReviewsSlider";
 import FeaturedBrands from "../../components/store/FeaturedBrands";
 import { withStore, homeCategories } from "../../lib/tenant";
 import { useAutoRefresh } from "../../lib/useAutoRefresh";
+import { useCategoryFilter } from "../../lib/useCategoryFilter";
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
 const isShoeCat = (c) => /shoe|footwear|sneaker|trainer/i.test(c || "");
@@ -97,7 +98,15 @@ export default function VelocityHome({ variant = "velocity" }) {
   const theme = config?.theme || {};
   const useBrand = theme.palette_mode !== "default" && !!(theme.primary || theme.secondary || theme.complementary);
   const css = useMemo(() => paletteVars(V.d, useBrand), [variant, useBrand]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shoeCat = useMemo(() => cats.find(V.isPrimary) || cats[0], [cats.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Top-level category switcher. This layout features ONE category at a time, so
+  // the tabs pick which one (default = the auto-detected primary); there's no
+  // "mixed" view here. Switcher shows only when the store sells >1 category.
+  const { selected, setSelected } = useCategoryFilter(config);
+  const canSwitch = cats.length > 1;
+  const shoeCat = useMemo(
+    () => (selected && cats.includes(selected) ? selected : (cats.find(V.isPrimary) || cats[0])),
+    [cats.join("|"), selected] // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   const [products, setProducts] = useState(null); // shoe products
   const [gender, setGender] = useState("all");     // all | men | women
@@ -202,7 +211,19 @@ export default function VelocityHome({ variant = "velocity" }) {
         <div className="v-wrap text-center">
           <h2 className="v-display v-h2 mb-2">Get There</h2>
           <p className="v-on-lime mb-8">The pieces designed to keep you a step ahead.</p>
-          {hasGender && (
+          {/* Top-level category toggle (shoes / watches / …) when the store sells
+              more than one; otherwise the within-category men's/women's toggle. */}
+          {canSwitch ? (
+            <div className="flex flex-wrap items-center justify-center gap-x-7 gap-y-3 mb-10">
+              {cats.map((c) => (
+                <button key={c} onClick={() => setSelected(c)}
+                  className="v-display text-2xl md:text-3xl transition-all border-b-4 pb-1"
+                  style={{ color: "var(--v-on-soft-c)", opacity: shoeCat === c ? 1 : 0.5, borderColor: shoeCat === c ? "var(--v-red)" : "transparent" }}>
+                  {cap(c)}
+                </button>
+              ))}
+            </div>
+          ) : hasGender ? (
             <div className="flex items-center justify-center gap-7 mb-10">
               {["men", "women"].map((g) => (
                 <button key={g} onClick={() => setGender(gender === g ? "all" : g)}
@@ -212,7 +233,7 @@ export default function VelocityHome({ variant = "velocity" }) {
                 </button>
               ))}
             </div>
-          )}
+          ) : null}
           {/* products sit directly on the lime — v-cards recolours the card text
               and borders dark so they stay legible without a panel */}
           {products === null ? (

@@ -1,188 +1,229 @@
-// Branded, choreographed intro loader (inspired by flshfrm.com). Shown on the
-// homepage over the whole initial load, then reveals the page.
+// Homepage loading screen: a port of the flshfrm.com intro, with the store's name
+// where theirs says "Flashform". Timings and easings are theirs, read out of their
+// GSAP timeline; the only addition is step 5 (they never wait for data, we do).
 //
-// It is ONE grid (3 columns × 5 rows, spread edge-to-edge) revealed in stages, so
-// every word sits in its final grid position the whole time — no re-layout:
-//   1. LETTERS — only the centre cell shows, its letters rising bottom→top bouncy.
-//   2. TRIPLE  — the same word appears at the very top and very bottom of the
-//                screen (the centre column's top & bottom cells), same size.
-//   3. GRID    — the rest of the grid fades in around them and flashes while the
-//                store loads.
-//   4. EXIT    — everything clears but the centre word, which scales up and fades;
-//                then the loader reveals the site.
+//   0.0s  centre word: letters rise one by one, bouncy
+//   1.0s  the same word rises at the very top, then (1.1s) the very bottom
+//   1.6s  that whole centre column slides to the left edge
+//   2.6s  the other words rise in, filling the screen
+//   3.6s  …words breathe in and out until the products have loaded, then:
+//         every word but the exact-centre one fades, it zooms 100x and vanishes,
+//         and the site fades in.
 //
-// Colours are driven by the store's theme: background = --store-primary, text =
-// --store-on-primary (auto-contrast). Falls back to the reference's olive/lime.
-// The name is the store slug, known on the first frame (no network, no flash).
-//
-// Failure handling: a failed config fetch (or not-ready within a hard timeout)
-// reloads the page, bounded by a sessionStorage counter so a down backend can't
-// trap the visitor in a loop.
+// Colours follow the store (see loaderColors). A failed load reloads the page,
+// at most MAX_RELOADS times per tab, so a backend that is down can't loop forever.
 import React, { useEffect, useRef, useState } from "react";
-import { useStore } from "../../context/StoreContext";
+import { useStore, paletteMode } from "../../context/StoreContext";
+import { homeLoad } from "../../lib/storeApi";
 
-const LETTERS_MS = 4000;
-const TRIPLE_MS = 9000;
-const MIN_MS = 2600;      // never exit before this (lets the intro play)
-const CAP_MS = 2600;      // after "ready", wait at most this long for images
-const FAIL_MS = 12000;    // not ready by now → treat as a failed load → reload
-const MAX_RELOADS = 2;    // transient-failure retries before giving up
+const INTRO_MS = 3600;        // the choreography above always plays in full
+const EXIT_MS = 1800;         // others fade .5s, then the centre word zooms 1.3s
+const REVEAL_MS = 500;        // site fades in
+const THEME_WAIT_MS = 3000;   // first-ever visit: hold the start until colours are known
+const NO_PRODUCTS_MS = 800;   // config ready but nothing requested → nothing to wait for
+const IMAGES_MS = 6000;       // products are in; wait at most this long for visible images
+const STUCK_MS = 30000;       // no answer at all by now → treat as failed
+const RETRY_MS = 1500;
+const MAX_RELOADS = 2;
+const ROWS = 5;
 
-const prettySlug = (s) => (s ? String(s).replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim() : "");
+// Layouts with their own built-in palette (used when the vendor picked "Layout
+// default" colours). Anything not listed uses the site-wide default pair.
+const LAYOUT_COLORS = {
+  velocity: ["#0d0d0d", "#d8ff53"],
+  chrono: ["#141414", "#f2c94c"],
+  carry: ["#1F1F1F", "#ffffff"],
+  drip: ["#080808", "#ffffff"],
+};
+function loaderColors(look) {
+  const branded = look?.theme?.primary && paletteMode(look.theme) !== "default";
+  const preset = new URLSearchParams(window.location.search).get("preset") || look?.preset;
+  const own = !branded && LAYOUT_COLORS[preset];
+  return own
+    ? { background: own[0], color: own[1] }
+    : { background: "var(--store-primary, #1a1512)", color: "var(--store-on-primary, #ffffff)" };
+}
+
+// "aqua-watch" → "Aqua Watch". The slug is known before any request, so the screen
+// shows one name from the first frame to the last.
+const nameFromSlug = (slug) =>
+  String(slug || "Welcome").replace(/[-_]+/g, " ").trim().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+
+// Width of the name in em, so the columns can be sized to never collide.
+const FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif';
+function widthInEm(text) {
+  const ctx = document.createElement("canvas").getContext("2d");
+  if (!ctx) return text.length * 0.6;
+  ctx.font = `100px ${FONT}`;
+  return ctx.measureText(text).width / 100;
+}
+
+const reloadKey = (slug) => `spp_loader_reloads:${slug}`;
+// → false when we may not reload (limit hit, or storage blocked so we couldn't count)
+function tryReload(slug) {
+  try {
+    const n = Number(sessionStorage.getItem(reloadKey(slug)) || 0);
+    if (n >= MAX_RELOADS) return false;
+    sessionStorage.setItem(reloadKey(slug), String(n + 1));
+  } catch { return false; }
+  window.location.reload();
+  return true;
+}
+
+// Images the visitor will see first. Lazy ones further down load on scroll.
+const visibleImagesLoaded = () =>
+  [...document.images].every((img) => img.complete || img.getBoundingClientRect().top > window.innerHeight);
 
 export default function StoreLoader() {
-  const { status, slug } = useStore();
-  const name = prettySlug(slug) || "Welcome";
+  const { config, cached, status, slug } = useStore();
+  const [stage, setStage] = useState(() => (cached ? "play" : "wait")); // wait → play → exit → reveal → done
+  const root = useRef(null);
+  const live = useRef({});
+  live.current = { status };
 
-  const [phase, setPhase] = useState("letters"); // letters -> triple -> grid -> exit
-  const [leaving, setLeaving] = useState(false);
-  const [hidden, setHidden] = useState(false);
-
-  const startRef = useRef(Date.now());
-  const readyAtRef = useRef(null);
-  const loadedRef = useRef(typeof document !== "undefined" && document.readyState === "complete");
-
-  // window 'load' = images/fonts done — lets the loader cover product images too.
+  // Start only once the store's colours are known, so it never opens in one colour
+  // and jumps to another. Returning visitors have them cached: starts at once.
+  const known = !!(config || cached) || status === "error";
   useEffect(() => {
-    if (loadedRef.current) return undefined;
-    const onLoad = () => { loadedRef.current = true; };
-    window.addEventListener("load", onLoad, { once: true });
-    return () => window.removeEventListener("load", onLoad);
-  }, []);
+    if (stage !== "wait") return undefined;
+    if (known) { setStage("play"); return undefined; }
+    const t = setTimeout(() => setStage("play"), THEME_WAIT_MS);
+    return () => clearTimeout(t);
+  }, [stage, known]);
 
-  // intro choreography: letters → triple → grid
+  // Play, then leave when everything is in (or reload when something failed).
   useEffect(() => {
-    const t1 = setTimeout(() => setPhase((p) => (p === "letters" ? "triple" : p)), LETTERS_MS);
-    const t2 = setTimeout(() => setPhase((p) => (p === "letters" || p === "triple" ? "grid" : p)), TRIPLE_MS);
-    return () => { clearTimeout(t1); clearTimeout(t2); };
-  }, []);
-
-  useEffect(() => {
-    if (hidden) return undefined;
-
-    const reload = () => {
-      let n = 0;
-      try { n = Number(sessionStorage.getItem("spp_loader_reloads") || 0); } catch { /* ignore */ }
-      if (n >= MAX_RELOADS) { setLeaving(true); setTimeout(() => setHidden(true), 500); return; }
-      try { sessionStorage.setItem("spp_loader_reloads", String(n + 1)); } catch { /* ignore */ }
-      window.location.reload();
-    };
-
+    if (stage !== "play") return undefined;
+    const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const started = Date.now();
+    let readyAt = 0, productsAt = 0, gaveUp = false;
     const id = setInterval(() => {
       const now = Date.now();
-      const elapsed = now - startRef.current;
-
-      if (status === "not-found") { clearInterval(id); setLeaving(true); setTimeout(() => setHidden(true), 400); return; }
-      if (status === "error") { clearInterval(id); reload(); return; }
-      if (status !== "ready" && elapsed > FAIL_MS) { clearInterval(id); reload(); return; }
-
-      if (status === "ready" && readyAtRef.current == null) {
-        readyAtRef.current = now;
-        try { sessionStorage.removeItem("spp_loader_reloads"); } catch { /* ignore */ }
-      }
-      const sinceReady = readyAtRef.current ? now - readyAtRef.current : 0;
-      const canExit = status === "ready" && elapsed >= MIN_MS && (loadedRef.current || sinceReady >= CAP_MS);
-      if (canExit) {
+      const { status: s } = live.current;
+      const busy = homeLoad.pending > 0;
+      const failed = s === "error" || (s === "ready" && !busy && homeLoad.failed > 0) || now - started > STUCK_MS;
+      if (failed) {
+        if (now - started < RETRY_MS) return; // give a blip a moment before retrying
+        if (!gaveUp && tryReload(slug)) { clearInterval(id); return; }
+        gaveUp = true; // out of retries → finish the intro, then show whatever we have
+        if (!calm && now - started < INTRO_MS) return;
+        setStage("exit");
         clearInterval(id);
-        setPhase("exit");                                 // keep centre word, scale it up + fade
-        setTimeout(() => setLeaving(true), 850);          // then fade the whole loader → reveal site
-        setTimeout(() => setHidden(true), 1350);
+        return;
       }
-    }, 90);
-
+      if (s !== "ready") return;
+      readyAt = readyAt || now;
+      if (busy || (!homeLoad.done && now - readyAt < NO_PRODUCTS_MS)) { productsAt = 0; return; }
+      productsAt = productsAt || now;
+      if (now - productsAt < 150) return; // let React put the products on the page
+      if (!visibleImagesLoaded() && now - productsAt < IMAGES_MS) return;
+      if (!calm && now - started < INTRO_MS) return;
+      try { sessionStorage.removeItem(reloadKey(slug)); } catch { /* storage blocked */ }
+      setStage("exit");
+      clearInterval(id);
+    }, 60);
     return () => clearInterval(id);
-  }, [status, hidden]);
+  }, [stage, slug]);
 
-  if (hidden) return null;
-
-  const letters = Array.from(name);
-  const COLS = 3, ROWS = 5;
-  const MID_COL = 1, MID_ROW = 2;
-  const cols = [];
-  for (let c = 0; c < COLS; c++) {
-    const items = [];
-    for (let r = 0; r < ROWS; r++) {
-      const isCenter = c === MID_COL && r === MID_ROW;
-      const isEnd = c === MID_COL && (r === 0 || r === ROWS - 1);
-      const role = isCenter ? "center" : isEnd ? "end" : "rest";
-      const step = (c + r) % 7; // diagonal stagger so the flash ripples across
-      items.push(
-        <div key={r} className="spp-l__item" data-role={role} style={{ animationDelay: `${(step * 0.16).toFixed(2)}s` }}>
-          {isCenter
-            ? <>{letters.map((ch, i) => <span key={i} className="spp-l__ch" style={{ "--i": i }}>{ch === " " ? " " : ch}</span>)}<sup>®</sup></>
-            : <>{name}<sup>®</sup></>}
-        </div>
-      );
+  useEffect(() => {
+    if (stage === "exit") {
+      // the centre word may be mid-fade: bring it back to full before it zooms
+      const el = root.current?.querySelector(".spp-l__item--hero .spp-l__pulse");
+      if (el?.animate) {
+        el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 1 }], { duration: 500, fill: "forwards" });
+      }
+      const t = setTimeout(() => setStage("reveal"), EXIT_MS);
+      return () => clearTimeout(t);
     }
-    cols.push(<div key={c} className="spp-l__col">{items}</div>);
-  }
+    if (stage === "reveal") {
+      const t = setTimeout(() => setStage("done"), REVEAL_MS);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [stage]);
+
+  // no scrolling the page behind the screen; released while it is still covered
+  const locked = stage === "wait" || stage === "play" || stage === "exit";
+  useEffect(() => {
+    if (!locked) return undefined;
+    const html = document.documentElement;
+    const before = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => { html.style.overflow = before; };
+  }, [locked]);
+
+  if (stage === "done") return null;
+
+  const name = nameFromSlug(slug);
+  // Five columns like the original; three for long names so they stay readable.
+  // Always odd: the word that stays and zooms must sit in the exact centre.
+  const cols = name.length > 12 ? 3 : 5;
+  const size = Math.min(3.6458, 93 / cols / widthInEm(name)); // vw
+  const mid = (cols - 1) / 2, midRow = (ROWS - 1) / 2;
+
+  const item = (c, r) => {
+    const first = c === 0;
+    const letters = first && r === midRow;
+    const delay = first && r === 0 ? 1 : first && r === ROWS - 1 ? 1.1 : 2.6 + 0.02 * (c * ROWS + r);
+    const cls = ["spp-l__item", first && "spp-l__item--slide", c === mid && r === midRow && "spp-l__item--hero"];
+    return (
+      <div key={r} className={cls.filter(Boolean).join(" ")} style={{ "--r": r }}>
+        <div className="spp-l__pulse" style={{ "--p": `${4 + ((c * 2 + r * 3) % 5) * 0.3}s` }}>
+          {letters
+            ? <span className="spp-l__word">
+                {[...name].map((ch, i) => (
+                  <span key={i} className="spp-l__char" style={{ "--d": `${i * Math.min(0.07, 0.8 / name.length)}s` }}>{ch}</span>
+                ))}
+              </span>
+            : <span className="spp-l__mask">
+                <span className="spp-l__line" style={{ "--d": `${delay}s`, "--t": first && r % 4 === 0 ? "1s" : ".9s" }}>{name}</span>
+              </span>}
+        </div>
+      </div>
+    );
+  };
 
   return (
-    <div className={`spp-l${leaving ? " is-leaving" : ""}`} data-phase={phase} role="status" aria-live="polite" aria-label="Loading store">
-      <div className="spp-l__spin" aria-hidden="true"><span /></div>
-      <div className="spp-l__grid" aria-hidden="true">{cols}</div>
-
+    <div ref={root} className="spp-l" data-stage={stage} data-lenis-prevent role="status" aria-label={`Loading ${name}`}
+      style={stage === "wait" ? undefined : loaderColors(config || cached)}>
+      {stage !== "wait" && (
+        <div className="spp-l__cols" aria-hidden="true" style={{ fontSize: `${size.toFixed(3)}vw` }}>
+          {Array.from({ length: cols }, (_, c) => (
+            <div key={c} className="spp-l__col">{Array.from({ length: ROWS }, (_, r) => item(c, r))}</div>
+          ))}
+        </div>
+      )}
       <style>{`
         .spp-l {
           position: fixed; inset: 0; z-index: 99999; overflow: hidden;
-          background: var(--store-primary, #111606); color: var(--store-on-primary, #b1dd40);
-          font-family: "Recife", Georgia, "Times New Roman", "Helvetica Neue", Arial, serif;
-          opacity: 1; transition: opacity .5s ease;
+          background: var(--color-paper, #fff);
+          font-family: ${FONT}; font-weight: 400;
+          -webkit-font-smoothing: antialiased;
         }
-        .spp-l.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
-        .spp-l sup { font-size: 0.42em; vertical-align: super; margin-left: 0.08em; }
+        .spp-l[data-stage="reveal"] { opacity: 0; pointer-events: none; transition: opacity ${REVEAL_MS}ms cubic-bezier(.5,1,.89,1); }
+        .spp-l__cols { display: flex; justify-content: space-between; height: 100%; line-height: 1.15; box-sizing: border-box; padding: clamp(16px, 3vh, 32px) 0; }
+        .spp-l__col { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; height: 100%; }
+        .spp-l__item { white-space: pre; }
+        .spp-l__mask { display: block; overflow: hidden; }
+        .spp-l__line { display: block; animation: spp-up var(--t) cubic-bezier(.22,1,.36,1) var(--d) both, spp-in calc(var(--t) * 1.2) cubic-bezier(.22,1,.36,1) var(--d) both; }
+        .spp-l__char { display: inline-block; animation: spp-char .5s cubic-bezier(.3333,1.6667,.6667,1) var(--d) both, spp-in .55s cubic-bezier(.3333,1.6667,.6667,1) var(--d) both; }
+        .spp-l__item--slide { animation: spp-slide 1s cubic-bezier(.65,0,.35,1) calc(1.6s + var(--r) * .01s) both; }
+        .spp-l__pulse { animation: spp-pulse 2.4s ease-in-out var(--p) infinite; }
+        @keyframes spp-up { from { transform: translateY(100%); } }
+        @keyframes spp-in { from { opacity: 0; } }
+        @keyframes spp-char { from { transform: translateY(100%) scaleY(1.5); } }
+        @keyframes spp-slide { from { transform: translateX(calc(50vw - 50%)); } }
+        @keyframes spp-pulse { 50% { opacity: .12; } }
+        @keyframes spp-zoom { to { transform: scale(100); opacity: 0; } }
 
-        /* one full-screen grid; cells hold their position the whole time */
-        .spp-l__grid {
-          position: absolute; inset: 0; display: flex; justify-content: space-between; gap: 2vw;
-          padding: clamp(22px, 6vh, 70px) clamp(16px, 4vw, 48px); pointer-events: none;
-        }
-        .spp-l__col { display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
-        /* every word the SAME uniform size */
-        .spp-l__item {
-          font-size: clamp(16px, 3.2vw, 50px); font-weight: 350; line-height: 1; white-space: nowrap;
-          opacity: 0; transition: opacity .5s ease;
-        }
-        .spp-l__item[data-role="center"] {
-          display: inline-flex; align-items: flex-start; opacity: 1;
-          transition: opacity .5s ease, transform .85s cubic-bezier(.76,0,.24,1); transform-origin: center;
-        }
-        .spp-l__ch {
-          display: inline-block; transform: translateY(115%); opacity: 0;
-          animation: spp-rise .6s cubic-bezier(.34,1.56,.64,1) forwards;
-          animation-delay: calc(var(--i) * 0.055s);
-        }
-        @keyframes spp-rise { to { transform: translateY(0); opacity: 1; } }
-        @keyframes spp-flash { 0%, 100% { opacity: 0.16; } 45%, 55% { opacity: 1; } }
-
-        /* TRIPLE — reveal the centre column's top & bottom words */
-        .spp-l[data-phase="triple"] .spp-l__item[data-role="end"] { opacity: 1; }
-
-        /* GRID — every cell visible + flashing (incl. the centre) */
-        .spp-l[data-phase="grid"] .spp-l__item { opacity: 0.16; animation: spp-flash 2.6s ease-in-out infinite; }
-
-        /* EXIT — clear all but the centre word; grow + fade it, then reveal site */
-        .spp-l[data-phase="exit"] .spp-l__item { opacity: 0; animation: none; }
-        .spp-l[data-phase="exit"] .spp-l__item[data-role="center"] { opacity: 0; transform: scale(1.8); }
-
-        /* small white spinner dot, top-centre */
-        .spp-l__spin {
-          position: absolute; top: clamp(18px, 3vh, 30px); left: 50%; transform: translateX(-50%);
-          width: clamp(30px, 3vw, 46px); height: clamp(30px, 3vw, 46px); border-radius: 50%;
-          background: var(--store-on-primary, #ffffff); display: flex; align-items: center; justify-content: center;
-          z-index: 3; opacity: 0.92; transition: opacity .3s ease;
-        }
-        .spp-l__spin span {
-          width: 42%; height: 42%; border-radius: 50%;
-          border: 2px solid var(--store-primary, #111606); border-top-color: transparent;
-          animation: spp-spin .8s linear infinite;
-        }
-        @keyframes spp-spin { to { transform: rotate(360deg); } }
-        .spp-l[data-phase="exit"] .spp-l__spin { opacity: 0; }
+        .spp-l[data-stage="exit"] .spp-l__item:not(.spp-l__item--hero),
+        .spp-l[data-stage="reveal"] .spp-l__item:not(.spp-l__item--hero) { opacity: 0; transition: opacity .5s cubic-bezier(.5,1,.89,1); }
+        .spp-l[data-stage="exit"] .spp-l__item--hero,
+        .spp-l[data-stage="reveal"] .spp-l__item--hero { animation: spp-zoom 1.3s cubic-bezier(.76,0,.24,1) .5s both; }
 
         @media (prefers-reduced-motion: reduce) {
-          .spp-l__ch, .spp-l__item { animation: none !important; opacity: 1 !important; transform: none !important; }
-          .spp-l__spin span { animation: none; }
+          .spp-l *, .spp-l[data-stage] .spp-l__item--hero { animation: none !important; }
+          .spp-l__item:not(.spp-l__item--hero) { visibility: hidden; }
         }
       `}</style>
     </div>

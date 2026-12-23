@@ -128,13 +128,13 @@ function AppShell() {
     initPreline();
   }, [location.pathname]);
 
-  // Branded full-screen loader covers the WHOLE initial load — config fetch
-  // (status 'loading') AND the first product paint — then reveals the page. It
-  // reloads on a failed config fetch (bounded), so a transient error self-heals.
-  // 'not-found' isn't transient → skip the loader and show the store's 404.
-  // One stable loader instance, so its counter carries across the
-  // loading → ready transition without remounting/resetting.
-  const loader = status !== 'not-found' ? <StoreLoader /> : null;
+  // Homepage loading screen: covers the config fetch and the layout's product
+  // fetches, then reveals the page. Only when the visit STARTS on the homepage —
+  // products open in new tabs, and those must not replay the intro. Not inside an
+  // iframe either: the portal's layout gallery previews would show only this.
+  // 'not-found' isn't transient → straight to the store's 404.
+  const [startedOnHome] = useState(() => window.location.pathname === '/' && window.self === window.top);
+  const loader = startedOnHome && status !== 'not-found' ? <StoreLoader /> : null;
   const content =
     status === 'loading' ? <div className="min-h-screen" />
     : status !== 'ready' ? <StoreNotFound reason={status} />

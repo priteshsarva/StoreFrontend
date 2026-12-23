@@ -20,11 +20,11 @@ function writeThemeCache(slug, data) {
   try { localStorage.setItem(themeCacheKey(slug), JSON.stringify(data)); }
   catch { /* ignore (private mode / blocked storage) */ }
 }
+// "default" = use the layout's own colours, not the vendor's brand colours.
 // ?palette=default|brand overrides the saved mode without persisting (portal preview).
-function effectiveMode(savedMode) {
-  try { const o = new URLSearchParams(window.location.search).get("palette"); if (o === "default" || o === "brand") return o; }
-  catch { /* ignore */ }
-  return savedMode;
+export function paletteMode(theme) {
+  const o = new URLSearchParams(window.location.search).get("palette");
+  return o === "default" || o === "brand" ? o : theme?.palette_mode;
 }
 
 // --- palette helpers ----------------------------------------------------------
@@ -84,9 +84,7 @@ export function StoreProvider({ children }) {
   const [slug] = useState(resolveSlug);
   const [config, setConfig] = useState(null);
   const [status, setStatus] = useState("loading"); // loading | ready | not-found | error
-  // Last-known store name from a previous visit, so the loader can show the real
-  // name on the first paint instead of a slug-derived guess (no name "flash").
-  const [cachedName] = useState(() => readThemeCache(slug)?.store_name || null);
+  const [cached] = useState(() => readThemeCache(slug)); // last visit's { theme, preset }
   const api = storeApi(slug);
 
   function loadConfig() {
@@ -96,8 +94,8 @@ export function StoreProvider({ children }) {
       // navigation, incl. the first render after a demo store is preview-unlocked.
       .then((c) => {
         setConfig(c); setStatus("ready");
-        // remember the theme + name so the next load's first paint is on-brand
-        writeThemeCache(slug, { theme: c.theme || null, palette_mode: c?.theme?.palette_mode, store_name: c.store_name });
+        // remember the look so the next visit's first paint is on-brand
+        writeThemeCache(slug, { theme: c.theme || {}, preset: c.preset || null });
       })
       .catch((e) => setStatus(e.status === 404 ? "not-found" : "error"));
   }
@@ -106,9 +104,8 @@ export function StoreProvider({ children }) {
   // Before the config fetch resolves, paint the cached brand theme so the loading
   // screen opens in the store's colours instead of the default palette.
   useLayoutEffect(() => {
-    const cached = readThemeCache(slug);
-    if (cached?.theme && effectiveMode(cached.palette_mode) !== "default") applyTheme(cached.theme);
-  }, [slug]);
+    if (cached?.theme && paletteMode(cached.theme) !== "default") applyTheme(cached.theme);
+  }, [cached]);
 
   useEffect(() => {
     // palette_mode "default" = ignore the vendor's brand colours and let the
@@ -116,9 +113,7 @@ export function StoreProvider({ children }) {
     // so every var(--store-*, <layout default>) falls back to the default).
     // ?palette=default|brand overrides it WITHOUT persisting — powers the portal's
     // layout gallery so each layout shows its own default colours in the demo.
-    let paletteMode = config?.theme?.palette_mode;
-    try { const o = new URLSearchParams(window.location.search).get("palette"); if (o === "default" || o === "brand") paletteMode = o; } catch { /* ignore */ }
-    if (config?.theme && paletteMode !== "default") applyTheme(config.theme);
+    if (config?.theme && paletteMode(config.theme) !== "default") applyTheme(config.theme);
     if (config?.store_name) {
       document.title = config.store_name;
     }
@@ -164,7 +159,7 @@ export function StoreProvider({ children }) {
   }, [gated]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <StoreCtx.Provider value={{ slug, config, status, api, cachedName }}>
+    <StoreCtx.Provider value={{ slug, config, status, api, cached }}>
       {gated
         ? (autoUnlocking ? null : <PreviewGate api={api} config={config} onUnlock={loadConfig} />)
         : <>{config?.preview && <PreviewBanner />}{children}</>}

@@ -90,6 +90,18 @@ async function req(slug, path, { method = "GET", body, auth = false } = {}) {
   return data;
 }
 
+// Progress of this page load's product requests. Every home layout fetches its own
+// products and swallows its own errors, so this is the one place that knows when
+// they are all in, or that one failed. The homepage loading screen reads it.
+export const homeLoad = { pending: 0, done: 0, failed: 0 };
+function tracked(promise) {
+  homeLoad.pending++;
+  return promise.then(
+    (r) => { homeLoad.pending--; homeLoad.done++; return r; },
+    (e) => { homeLoad.pending--; homeLoad.failed++; throw e; },
+  );
+}
+
 export const storeApi = (slug) => ({
   config: () => req(slug, "/config"),
   // Hide OOS by default across every listing (home rails, category page, search,
@@ -98,7 +110,7 @@ export const storeApi = (slug) => ({
   products: (params = {}) => {
     const p = { stock: "in", ...params };
     if (p.stock === "any") delete p.stock;
-    return req(slug, `/products?${new URLSearchParams(p)}`);
+    return tracked(req(slug, `/products?${new URLSearchParams(p)}`));
   },
   facets: (params = {}) => req(slug, `/facets?${new URLSearchParams(params)}`),
   // sub-categories (the vendor's canonical category-map names) for one parent category

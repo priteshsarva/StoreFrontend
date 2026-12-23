@@ -5,7 +5,7 @@ import { Heart, Truck, RotateCcw, ShieldCheck, ChevronRight, Check } from "lucid
 import { useCart } from "../../context/CartContext";
 import { inr } from "../../lib/money";
 import { useWishlist } from "../../context/WishlistContext";
-import { withStore } from "../../lib/tenant";
+import { withStore, isHiddenCategory } from "../../lib/tenant";
 import { useAutoRefresh } from "../../lib/useAutoRefresh";
 import { ecom, toItem } from "../../lib/analytics";
 import ProductRail from "../../components/store/ProductRail";
@@ -96,7 +96,9 @@ export default function StoreProductPage() {
   // real /c/:category route). product.catName is a sub-category ("Men's Shoes",
   // set via the vendor's category map) and is NOT a valid category route on its
   // own, so it's shown as plain context, not a link (linking it 404'd → 0 products).
-  const parentCat = product.dbName || config?.categories?.[0];
+  // Don't show a hidden/catch-all db (e.g. "jd") as the breadcrumb parent category.
+  const rawParent = product.dbName || config?.categories?.[0];
+  const parentCat = rawParent && !isHiddenCategory(rawParent) ? rawParent : null;
   const parentLabel = (config?.nav?.items || []).find((i) => i.category === parentCat)?.label
     || (parentCat ? parentCat.charAt(0).toUpperCase() + parentCat.slice(1) : "");
   const subCat = product.catName && product.catName.toLowerCase() !== String(parentCat).toLowerCase() ? product.catName : null;

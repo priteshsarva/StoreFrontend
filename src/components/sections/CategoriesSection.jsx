@@ -7,7 +7,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useStore } from "../../context/StoreContext";
-import { withStore } from "../../lib/tenant";
+import { withStore, isHiddenCategory } from "../../lib/tenant";
 import { useAutoRefresh } from "../../lib/useAutoRefresh";
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
@@ -18,12 +18,14 @@ export default function CategoriesSection({ categories, thumbnail_from = "first_
   // Honor the vendor's nav curation (label + thumbnail + order) when set; else
   // fall back to the store's categories. config.categories is already ordered
   // by the vendor's nav, so tiles follow the vendor's priority automatically.
+  // Hidden/catch-all categories (e.g. "jd") are never shown as a tile.
   const navItems = config?.nav?.items;
-  const items = categories && categories.length
+  const items = (categories && categories.length
     ? categories.map((c) => ({ category: c, label: cap(c), thumbnail: "" }))
     : (Array.isArray(navItems) && navItems.length
         ? navItems.filter((i) => i && i.category).map((i) => ({ category: i.category, label: i.label || cap(i.category), thumbnail: i.thumbnail || "" }))
-        : (config?.categories || []).map((c) => ({ category: c, label: cap(c), thumbnail: "" })));
+        : (config?.categories || []).map((c) => ({ category: c, label: cap(c), thumbnail: "" }))))
+    .filter((i) => !isHiddenCategory(i.category));
   const cats = items.map((i) => i.category);
   const [thumbs, setThumbs] = useState({});
 

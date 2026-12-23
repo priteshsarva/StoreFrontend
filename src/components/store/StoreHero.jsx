@@ -7,7 +7,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { useStore } from "../../context/StoreContext";
-import { withStore } from "../../lib/tenant";
+import { withStore, displayCategories } from "../../lib/tenant";
 import { videoEmbed } from "../../lib/videoEmbed";
 
 export default function StoreHero() {
@@ -16,7 +16,7 @@ export default function StoreHero() {
   const video = videoEmbed(hero.video_url);
   const hasVideo = !!video;
   const hasImage = !!hero.image_url;
-  const firstCat = config?.categories?.[0];
+  const firstCat = displayCategories(config)[0];
   const media = hasVideo || hasImage;
 
   const cta = hero.cta_text || (firstCat ? "Shop the collection" : "");
@@ -108,7 +108,7 @@ export default function StoreHero() {
 // right. Light background, reads as a modern product-landing header.
 function SplitHero({ config, hero, video, hasVideo, hasImage, media, cta, ctaLink }) {
   const title = hero.title || config?.store_name || "Welcome";
-  const firstCat = config?.categories?.[0];
+  const firstCat = displayCategories(config)[0];
   const browseLink = withStore(firstCat ? `/c/all` : "/");
 
   return (

@@ -13,7 +13,7 @@
 // Colours follow the store (see loaderColors). A failed load reloads the page,
 // at most MAX_RELOADS times per tab, so a backend that is down can't loop forever.
 import React, { useEffect, useRef, useState } from "react";
-import { useStore, paletteMode } from "../../context/StoreContext";
+import { useStore, paletteMode, brandTextOn } from "../../context/StoreContext";
 import { homeLoad } from "../../lib/storeApi";
 
 const INTRO_MS = 3600;        // the choreography above always plays in full
@@ -27,21 +27,23 @@ const RETRY_MS = 1500;
 const MAX_RELOADS = 2;
 const ROWS = 5;
 
-// Layouts with their own built-in palette (used when the vendor picked "Layout
-// default" colours). Anything not listed uses the site-wide default pair.
+// The page's own background with the brand colour as text.
+const PAPER = "#faf8f5", INK = "#1a1512"; // site-wide defaults, see index.css
+// [background, text] of layouts with a built-in palette (used when the vendor picked
+// "Layout default" colours). Anything not listed uses the site-wide pair.
 const LAYOUT_COLORS = {
-  velocity: ["#0d0d0d", "#d8ff53"],
-  chrono: ["#141414", "#f2c94c"],
-  carry: ["#1F1F1F", "#ffffff"],
-  drip: ["#080808", "#ffffff"],
+  velocity: [PAPER, "#0d0d0d"], // its lime / gold accents are unreadable on paper
+  chrono: [PAPER, "#141414"],
+  carry: ["#ffffff", "#1F1F1F"],
+  drip: ["#ffffff", "#080808"],
 };
 function loaderColors(look) {
   const branded = look?.theme?.primary && paletteMode(look.theme) !== "default";
   const preset = new URLSearchParams(window.location.search).get("preset") || look?.preset;
-  const own = !branded && LAYOUT_COLORS[preset];
-  return own
-    ? { background: own[0], color: own[1] }
-    : { background: "var(--store-primary, #1a1512)", color: "var(--store-on-primary, #ffffff)" };
+  const [background, color] = branded
+    ? [look.theme.background || PAPER, look.theme.primary]
+    : LAYOUT_COLORS[preset] || [PAPER, INK];
+  return { background, color: brandTextOn(color, background) };
 }
 
 // "aqua-watch" → "Aqua Watch". The slug is known before any request, so the screen

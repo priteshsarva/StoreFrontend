@@ -36,12 +36,22 @@ function hexToRgb(hex) {
 }
 // Item 4: text/foreground on a coloured surface is ONLY black or white, chosen
 // for contrast by relative luminance (WCAG). Light surface → near-black; dark → white.
-function contrastText(hex) {
+function luminance(hex) {
   const rgb = hexToRgb(hex);
-  if (!rgb) return "#ffffff";
+  if (!rgb) return null;
   const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
-  const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return L > 0.55 ? "#111111" : "#ffffff";
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrastText(hex) {
+  const L = luminance(hex);
+  return L !== null && L > 0.55 ? "#111111" : "#ffffff";
+}
+// Brand colour as TEXT on the store's background; black/white instead when the two
+// are too close to read (e.g. pale yellow on white).
+export function brandTextOn(brand, bg) {
+  const a = luminance(brand), b = luminance(bg);
+  if (a === null || b === null) return brand;
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) < 2 ? contrastText(bg) : brand;
 }
 function warm(hex) {
   const p = String(hex || "").trim().toLowerCase();

@@ -13,19 +13,20 @@ import { useStore } from "../../context/StoreContext";
 import { useCart } from "../../context/CartContext";
 import { useWishlist } from "../../context/WishlistContext";
 import { useCustomerAuth } from "../../context/CustomerAuthContext";
-import { withStore } from "../../lib/tenant";
+import { withStore, isHiddenCategory } from "../../lib/tenant";
 import StoreAnnouncementBar from "./StoreAnnouncementBar";
 import ProductCard from "./ProductCard";
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
 
 // Curated nav items → [{ category, label }]; falls back to raw categories.
+// Hidden/catch-all categories (e.g. "jd") are never shown in the nav.
 function navItemsFrom(config) {
   const items = config?.nav?.items;
   if (Array.isArray(items) && items.length) {
-    return items.filter((i) => i && i.category).map((i) => ({ category: i.category, label: i.label || cap(i.category) }));
+    return items.filter((i) => i && i.category && !isHiddenCategory(i.category)).map((i) => ({ category: i.category, label: i.label || cap(i.category) }));
   }
-  return (config?.categories || []).map((c) => ({ category: c, label: cap(c) }));
+  return (config?.categories || []).filter((c) => !isHiddenCategory(c)).map((c) => ({ category: c, label: cap(c) }));
 }
 
 // Small count badge (cart / wishlist) — one accent, one shape, everywhere.

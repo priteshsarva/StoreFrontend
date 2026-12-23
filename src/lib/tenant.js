@@ -32,12 +32,25 @@ export function mixGroups(groups) {
   return flat;
 }
 
+// Catch-all/junk category db-names that must NEVER be shown as a category on the
+// storefront — not as a tile, tab, nav item, menu entry or rail. Their PRODUCTS
+// stay fully visible (search + mixed rails) because product fetch/search is not
+// filtered by this — only the category *display* lists are.
+export const HIDDEN_CATEGORIES = new Set(["jd"]);
+export const isHiddenCategory = (c) => HIDDEN_CATEGORIES.has(String(c || "").trim().toLowerCase());
+
+// Every category the store sells, minus the hidden ones. Use this for ANY shopper-
+// facing category list; never for product fetch/search (which must keep hidden ones).
+export function displayCategories(config) {
+  return (config?.categories || []).filter((c) => !isHiddenCategory(c));
+}
+
 export function homeCategories(config) {
   const items = config?.nav?.items;
   // Vendor curated a menu → honour it EXACTLY, including "none on home" (returns [] →
   // no categories shown). Only a store that never curated falls back to all categories.
   if (Array.isArray(items) && items.length) {
-    return items.filter((i) => i && i.category && i.on_home !== false).map((i) => i.category);
+    return items.filter((i) => i && i.category && i.on_home !== false && !isHiddenCategory(i.category)).map((i) => i.category);
   }
-  return config?.categories || [];
+  return displayCategories(config);
 }

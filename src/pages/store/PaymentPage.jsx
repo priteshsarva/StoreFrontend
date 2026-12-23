@@ -32,9 +32,9 @@ export default function PaymentPage() {
       setSrv(r.order || null);
       if (r.order && (r.order.payment_status === "verified" || ["processing", "completed"].includes(r.order.status))) clearPending(config?.slug);
     }).catch(() => setSrv(null));
-    if (config?.payment?.method === "pay0") api.payVerify(orderNo).catch(() => {}).then(load);
+    if (config?.payment?.flow === "gateway") api.payVerify(orderNo).catch(() => {}).then(load);
     else load();
-  }, [orderNo, config?.payment?.method]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [orderNo, config?.payment?.flow]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const payCfg = config?.payment || {};
   const base = pending && pending.orderNo === orderNo ? pending : null;

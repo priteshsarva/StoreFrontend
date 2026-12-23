@@ -107,9 +107,9 @@ export default function CheckoutPage() {
         return;
       }
 
-      // Pay0 (automated gateway): redirect to the hosted payment page; the order
-      // is confirmed by the server callback, not by the buyer.
-      if (pay?.method === "pay0") {
+      // Automated gateway (Pay0 / Razorpay): redirect to the hosted payment page;
+      // the order is confirmed by the server callback, not by the buyer.
+      if (pay?.flow === "gateway") {
         try {
           const g = await api.payStart(r.order_no);
           if (g.payment_url) { if (!quickItem) clear(); window.location.href = g.payment_url; return; }

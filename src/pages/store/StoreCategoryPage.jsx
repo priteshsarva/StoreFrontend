@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams, Link } from "react-router-dom";
 import { SlidersHorizontal, X, ChevronDown } from "lucide-react";
 import { useStore } from "../../context/StoreContext";
-import { withStore } from "../../lib/tenant";
+import { withStore, isHiddenCategory } from "../../lib/tenant";
 import { useAutoRefresh } from "../../lib/useAutoRefresh";
 import ProductCard from "../../components/store/ProductCard";
 import PriceRange from "../../components/store/PriceRange";
@@ -128,8 +128,8 @@ export default function StoreCategoryPage() {
   // primary categories for the all-shop category filter (from the vendor nav)
   const categories = useMemo(() => {
     const items = config?.nav?.items;
-    if (Array.isArray(items) && items.length) return items.filter((i) => i && i.category).map((i) => ({ category: i.category, label: i.label || i.category }));
-    return (config?.categories || []).map((c) => ({ category: c, label: c }));
+    if (Array.isArray(items) && items.length) return items.filter((i) => i && i.category && !isHiddenCategory(i.category)).map((i) => ({ category: i.category, label: i.label || i.category }));
+    return (config?.categories || []).filter((c) => !isHiddenCategory(c)).map((c) => ({ category: c, label: c }));
   }, [config]);
 
   const Sidebar = (

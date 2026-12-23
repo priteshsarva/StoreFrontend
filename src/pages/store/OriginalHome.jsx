@@ -13,7 +13,7 @@ import CategoryTabs from "../../components/store/CategoryTabs";
 import { useCategoryFilter } from "../../lib/useCategoryFilter";
 import ProductCard from "../../components/store/ProductCard";
 import ReviewsSlider from "../../components/store/ReviewsSlider";
-import { withStore } from "../../lib/tenant";
+import { withStore, isHiddenCategory } from "../../lib/tenant";
 import { watchBrandImg } from "../../lib/watchBrandImg";
 import { useAutoRefresh } from "../../lib/useAutoRefresh";
 
@@ -24,9 +24,10 @@ export default function OriginalHome() {
   // Front-page categories: the vendor's curated on_home selection (portal
   // "Navigation & front page" panel), else every category the store sells.
   const navItems = config?.nav?.items;
-  const homeItems = Array.isArray(navItems) && navItems.length
+  const homeItems = (Array.isArray(navItems) && navItems.length
     ? navItems.filter((i) => i && i.category && i.on_home !== false)
-    : (config?.categories || []).map((c) => ({ category: c, label: cap(c) }));
+    : (config?.categories || []).map((c) => ({ category: c, label: cap(c) })))
+    .filter((i) => !isHiddenCategory(i.category));
   const categories = homeItems.map((i) => i.category);
   const labelOf = (c) => homeItems.find((i) => i.category === c)?.label || cap(c);
   // Featured brands the vendor put on the home page (portal "Navigation" panel).

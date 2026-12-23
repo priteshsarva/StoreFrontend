@@ -9,7 +9,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { useStore } from "../../context/StoreContext";
-import { withStore } from "../../lib/tenant";
+import { withStore, displayCategories } from "../../lib/tenant";
 
 const HEIGHTS = { sm: "min-h-[320px]", md: "min-h-[460px] md:min-h-[560px]", lg: "min-h-[calc(100dvh-160px)] max-h-[760px] min-h-[520px]" };
 const ALIGN_ITEMS = { left: "items-center justify-start text-left", center: "items-center justify-center text-center", right: "items-center justify-end text-right" };
@@ -27,8 +27,9 @@ export default function Banner({
   video    = video    || hero.video_url || "";
   title    = title    || hero.title || config?.store_name || "";
   subtitle = subtitle || hero.subtitle || "";
-  cta_text = cta_text || hero.cta_text || (config?.categories?.[0] ? "Shop the collection" : "");
-  cta_link = withStore(cta_link || hero.cta_link || (config?.categories?.[0] ? `/c/${encodeURIComponent(config.categories[0])}` : "/"));
+  const firstCat = displayCategories(config)[0]; // never link the hero CTA to a hidden category (e.g. "jd")
+  cta_text = cta_text || hero.cta_text || (firstCat ? "Shop the collection" : "");
+  cta_link = withStore(cta_link || hero.cta_link || (firstCat ? `/c/${encodeURIComponent(firstCat)}` : "/"));
   const isLight = text_color === "light";
   const media = !!(bg || video);
 

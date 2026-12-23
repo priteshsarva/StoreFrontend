@@ -1,4 +1,5 @@
 import React from "react";
+import { isHiddenCategory } from "../../lib/tenant";
 
 // Top-level category switcher shared by every home layout. "All" (value null)
 // shows every category mixed; a tab narrows the page to one top-level category.
@@ -11,7 +12,9 @@ import React from "react";
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
 
 export default function CategoryTabs({ categories = [], selected = null, onSelect, className = "" }) {
-  if (!categories || categories.length < 2) return null;
+  // Never surface hidden/catch-all categories (e.g. "jd") as a tab.
+  categories = (categories || []).filter((c) => !isHiddenCategory(c));
+  if (categories.length < 2) return null;
 
   const Tab = ({ value, label }) => {
     const active = value === selected || (value === null && !selected);

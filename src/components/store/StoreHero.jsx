@@ -93,7 +93,7 @@ export default function StoreHero() {
               </p>
             )}
             {cta && (
-              <Link to={ctaLink} className="btn btn-invert">
+              <Link to={ctaLink} target="_blank" rel="noopener" className="btn btn-invert">
                 {cta}
               </Link>
             )}
@@ -129,7 +129,7 @@ function SplitHero({ config, hero, video, hasVideo, hasImage, media, cta, ctaLin
               </p>
             )}
             <div className="flex flex-col sm:flex-row gap-3">
-              {cta && <Link to={ctaLink} className="btn btn-primary">{cta}</Link>}
+              {cta && <Link to={ctaLink} target="_blank" rel="noopener" className="btn btn-primary">{cta}</Link>}
               <Link to={browseLink} className="btn btn-outline">Browse catalogue</Link>
             </div>
           </div>

@@ -71,9 +71,20 @@ export default function CheckoutPage() {
 
   async function submit(e) {
     e.preventDefault();
+    const address = customer && addressId ? undefined : form;
+    // Validate a freshly-typed address (a saved address_id is already clean).
+    if (address) {
+      const need = (v) => (v || "").trim();
+      if (!need(address.name)) return setError(new Error("Please enter your full name."));
+      if (!/^[0-9]{10}$/.test(need(address.phone).replace(/\D/g, ""))) return setError(new Error("Enter a valid 10-digit phone number."));
+      if (!customer && !/^\S+@\S+\.\S+$/.test(need(form.email))) return setError(new Error("Enter a valid email address."));
+      if (!need(address.line1)) return setError(new Error("Please enter your address."));
+      if (!need(address.city)) return setError(new Error("Please enter your city."));
+      if (!need(address.state)) return setError(new Error("Please enter your state."));
+      if (!/^[1-9][0-9]{5}$/.test(need(address.pincode))) return setError(new Error("Enter a valid 6-digit pincode."));
+    }
     setBusy(true); setError(null);
     try {
-      const address = customer && addressId ? undefined : form;
       const note = lineItems.filter((it) => it.size).map((it) => `${it.name}: Size ${it.size}`).join("; ") || undefined;
 
       const r = await api.createOrder({
@@ -260,7 +271,7 @@ export default function CheckoutPage() {
         {!usingSavedAddress && (
           <div className="grid sm:grid-cols-2 gap-4 mb-5">
             <Field label="Full name"><input required className={INPUT} value={form.name} onChange={(e) => set("name", e.target.value)} /></Field>
-            <Field label="Phone"><input required type="tel" className={INPUT} value={form.phone} onChange={(e) => set("phone", e.target.value)} /></Field>
+            <Field label="Phone"><input required type="tel" inputMode="numeric" maxLength={10} className={INPUT} value={form.phone} onChange={(e) => set("phone", e.target.value.replace(/\D/g, "").slice(0, 10))} /></Field>
             {!customer && (
               <Field label="Email" className="sm:col-span-2">
                 <input required type="email" className={INPUT} value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="you@email.com" />
@@ -270,7 +281,7 @@ export default function CheckoutPage() {
             <Field label="Landmark (optional)" className="sm:col-span-2"><input className={INPUT} value={form.line2} onChange={(e) => set("line2", e.target.value)} /></Field>
             <Field label="City"><input required className={INPUT} value={form.city} onChange={(e) => set("city", e.target.value)} /></Field>
             <Field label="State"><input required className={INPUT} value={form.state} onChange={(e) => set("state", e.target.value)} /></Field>
-            <Field label="Pincode"><input required inputMode="numeric" className={INPUT} value={form.pincode} onChange={(e) => set("pincode", e.target.value)} /></Field>
+            <Field label="Pincode"><input required inputMode="numeric" maxLength={6} className={INPUT} value={form.pincode} onChange={(e) => set("pincode", e.target.value.replace(/\D/g, "").slice(0, 6))} /></Field>
           </div>
         )}
 

@@ -10,6 +10,7 @@ import { useAutoRefresh } from "../../lib/useAutoRefresh";
 import { ecom, toItem } from "../../lib/analytics";
 import ProductRail from "../../components/store/ProductRail";
 import SectionHeading from "../../components/store/SectionHeading";
+import ProductExtras from "../../components/store/ProductExtras";
 
 export default function StoreProductPage() {
   const { dbName, id } = useParams();
@@ -64,7 +65,10 @@ export default function StoreProductPage() {
   const { product, similar } = data;
   const images = product.images && product.images.length ? product.images : [product.thumbnail].filter(Boolean);
 
-  const needsSize = product.sizes?.length > 0;
+  // Sizes apply to shoes only — watches (and other categories) never show a size
+  // picker, even if the scraper left a stray sizes array on the row.
+  const isSized = product.dbName === "shoes";
+  const needsSize = isSized && product.sizes?.length > 0;
   const canOrder = product.inStock && (!needsSize || size);
 
   function handleAddToCart() {
@@ -122,7 +126,7 @@ export default function StoreProductPage() {
               ? <img src={images[activeImg]} alt={product.productName} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
               : <div className="w-full h-full flex items-center justify-center text-muted">No image</div>}
             {product.savings_pct > 0 && (
-              <span className="absolute top-4 left-4 text-white text-[11px] font-semibold tracking-wide px-2.5 py-1 num" style={{ background: "var(--store-primary, #1a1512)" }}>
+              <span className="absolute top-4 left-4 text-[11px] font-semibold tracking-wide px-2.5 py-1 num" style={{ background: "var(--store-primary, #1a1512)", color: "var(--store-on-primary, #fff)" }}>
                 −{product.savings_pct}%
               </span>
             )}
@@ -159,7 +163,15 @@ export default function StoreProductPage() {
               : <span className="inline-flex items-center gap-1.5 font-semibold text-rose-700"><span className="w-1.5 h-1.5 rounded-full bg-rose-600" /> Out of stock</span>}
           </div>
 
-          {product.sizes?.length > 0 && (
+          {/* prepaid-discount banner (vendor toggle) */}
+          {config?.product_page?.prepaid?.enabled && (
+            <div className="flex items-center gap-2 text-sm mb-6 px-3.5 py-2.5 rounded" style={{ background: "color-mix(in srgb, var(--store-primary, #1a1512) 9%, transparent)" }}>
+              <span className="font-bold" style={{ color: "var(--store-primary, #1a1512)" }}>₹</span>
+              <span className="text-ink-soft"><b className="text-ink">Flat ₹{Number(config.product_page.prepaid.amount) || 0} OFF</b> on prepaid orders</span>
+            </div>
+          )}
+
+          {isSized && product.sizes?.length > 0 && (
             <div className="mb-6">
               <div className="text-xs uppercase tracking-[0.14em] text-muted mb-2.5">Size</div>
               <div className="flex flex-wrap gap-2">
@@ -177,7 +189,7 @@ export default function StoreProductPage() {
             </div>
           )}
 
-          {config?.whatsapp && (product.dbName === "shoes" || product.sizes?.length > 0) && (
+          {config?.whatsapp && isSized && (
             <button onClick={requestSize} className="block text-xs uppercase tracking-[0.12em] text-ink-soft underline underline-offset-2 hover:text-ink mb-6">
               {product.sizes?.length ? "Can't find your size? Request it on WhatsApp" : "Request a size on WhatsApp"}
             </button>
@@ -219,6 +231,9 @@ export default function StoreProductPage() {
           )}
         </div>
       </div>
+
+      {/* vendor-toggled blocks: shipping/trust, info accordions, how-it-works */}
+      <ProductExtras config={config} />
 
       {similar?.length > 0 && (
         <section className="mt-20">

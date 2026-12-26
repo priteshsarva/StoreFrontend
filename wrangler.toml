@@ -7,9 +7,19 @@
 # dashboard (Workers > this project > Settings > Variables), inlined at build.
 name = "authntic-store"
 compatibility_date = "2025-09-16"
+# Worker entry: serves the static SPA AND injects per-store social-share (OG) tags
+# for crawlers. See worker.js.
+main = "worker.js"
+
+# API the Worker calls for a store's share-preview data (name/logo). Override in
+# the Cloudflare dashboard Vars if the backend host changes.
+[vars]
+API_BASE = "https://ultimatescrapperv2.onrender.com"
 
 [assets]
 directory = "./dist"
+# Bind the static assets so the Worker can serve them (env.ASSETS.fetch).
+binding = "ASSETS"
 # SPA client-side routing: serve index.html (200) for any unmatched path.
 not_found_handling = "single-page-application"
 

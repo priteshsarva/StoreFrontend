@@ -128,13 +128,16 @@ function AppShell() {
     initPreline();
   }, [location.pathname]);
 
-  // Homepage loading screen: covers the config fetch and the layout's product
-  // fetches, then reveals the page. Only when the visit STARTS on the homepage —
-  // products open in new tabs, and those must not replay the intro. Not inside an
-  // iframe either: the portal's layout gallery previews would show only this.
+  // Branded intro loader: plays on a fresh top-level load of the homepage OR a
+  // product page — so a product opened in a new tab shows the store intro instead
+  // of a blank flash. Covers the config fetch, then reveals the page. Not inside an
+  // iframe (the portal's layout-gallery previews would show only this).
   // 'not-found' isn't transient → straight to the store's 404.
-  const [startedOnHome] = useState(() => window.location.pathname === '/' && window.self === window.top);
-  const loader = startedOnHome && status !== 'not-found' ? <StoreLoader /> : null;
+  const [showIntro] = useState(() => {
+    const p = window.location.pathname;
+    return (p === '/' || p.startsWith('/p/')) && window.self === window.top;
+  });
+  const loader = showIntro && status !== 'not-found' ? <StoreLoader /> : null;
   const content =
     status === 'loading' ? <div className="min-h-screen" />
     : status !== 'ready' ? <StoreNotFound reason={status} />

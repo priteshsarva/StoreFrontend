@@ -169,6 +169,8 @@ export default function DripHome() {
   const categoryTiles = (homeCats.length ? catTiles.filter((t) => homeCats.includes(t.cat)) : catTiles).slice(0, 6);
   const heroImg = hero.image_url || heroShots[0]?.thumbnail;
   const heroFloat = hero.image_url ? heroShots[0] : heroShots[1];
+  // the big shot is a real product unless a static hero banner image is set
+  const heroImgProduct = hero.image_url ? null : heroShots[0];
   const featuredBrands = brandItems.length
     ? brandItems.slice(0, 4).map((b) => b.label || b.brand)
     : homeCats.slice(0, 4).map(cap);
@@ -200,9 +202,17 @@ export default function DripHome() {
           </div>
           <div className="relative order-1 md:order-2 min-h-[220px] md:min-h-[360px] flex items-center justify-center">
             <div className="d-blob" />
-            {heroImg && <img src={heroImg} alt="" className="relative z-10 w-[82%] max-w-[480px] object-contain d-float-a" />}
+            {heroImg && (heroImgProduct ? (
+              <Link to={pdp(heroImgProduct)} {...newTab} className="relative z-10 w-[82%] max-w-[480px] d-float-a">
+                <img src={heroImg} alt={heroImgProduct.productName} className="w-full object-contain" />
+              </Link>
+            ) : (
+              <img src={heroImg} alt="" className="relative z-10 w-[82%] max-w-[480px] object-contain d-float-a" />
+            ))}
             {heroFloat?.thumbnail && heroFloat.thumbnail !== heroImg && (
-              <img src={heroFloat.thumbnail} alt="" className="absolute z-20 w-[42%] max-w-[230px] object-contain d-float-b" />
+              <Link to={pdp(heroFloat)} {...newTab} className="absolute z-20 w-[42%] max-w-[230px] d-float-b">
+                <img src={heroFloat.thumbnail} alt={heroFloat.productName} className="w-full object-contain" />
+              </Link>
             )}
           </div>
         </div>

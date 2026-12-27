@@ -1,17 +1,19 @@
 // Vendor-toggleable product-page blocks, driven by config.product_page:
-//   shipping   → "SHIPPING DAYS: …" + Free Delivery / Returnable / COD icons
-//   accordions → Product Description / Box Policy / Return Policy (collapsible)
+//   whatsapp_cta → "Chat & order" button + quick-question chips (prefilled)
+//   shipping     → trust badges (Fast dispatch / 7-day returns / Quality-checked)
+//   accordions   → Product Description / Box Policy / Return Policy (collapsible)
 //   how_it_works → 01→04 steps + a WhatsApp "chat & order" button
 // The prepaid banner is rendered inline near the price (see StoreProductPage).
 // Every block is optional; nothing shows unless the vendor enabled it.
 import React, { useState } from "react";
-import { Truck, RotateCcw, ShieldCheck, ChevronDown } from "lucide-react";
+import { Truck, RotateCcw, ShieldCheck, ChevronDown, MessageCircle } from "lucide-react";
 
-function Trust({ Icon, label }) {
+function Trust({ Icon, title, sub }) {
   return (
-    <div className="flex flex-col items-center text-center gap-2 flex-1">
-      <Icon size={34} strokeWidth={1.6} style={{ color: "var(--store-primary, #1a1512)" }} />
-      <p className="text-[13px] font-medium text-ink-soft leading-tight m-0">{label}</p>
+    <div className="flex flex-col items-center text-center gap-1.5">
+      <Icon size={20} strokeWidth={1.6} style={{ color: "var(--store-primary, #1a1512)" }} />
+      <div className="text-[12px] font-semibold text-ink leading-none">{title}</div>
+      <div className="text-[11px] text-muted leading-none">{sub}</div>
     </div>
   );
 }
@@ -42,28 +44,60 @@ const STEPS = [
   { n: "04", t: "Delivery", d: "Delivered to your doorstep." },
 ];
 
-export default function ProductExtras({ config }) {
+const wa = (num, text) => `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
+
+export default function ProductExtras({ config, product }) {
   const pp = config?.product_page || {};
-  const wa = String(config?.whatsapp || "").replace(/[^\d]/g, "");
+  const num = String(config?.whatsapp || "").replace(/[^\d]/g, "");
   const acc = pp.accordions || {};
   const hasAccordions = acc.enabled && (acc.description || acc.box_policy || acc.return_policy);
   const hasHow = pp.how_it_works?.enabled;
-  if (!pp.shipping?.enabled && !hasAccordions && !hasHow) return null;
+  const hasWaCta = pp.whatsapp_cta?.enabled && num;
+  if (!hasWaCta && !pp.shipping?.enabled && !hasAccordions && !hasHow) return null;
+
+  const name = product?.productName || "this product";
+  const url = typeof window !== "undefined" ? window.location.href : "";
+  const chips = [
+    { label: "Is this available?", msg: `Hi! Is ${name} available in stock? ${url}` },
+    { label: "📹 Prefer a video call?", msg: `Hi! Can I get a video call to see ${name} before ordering? ${url}` },
+    { label: "COD available?", msg: `Hi! Is COD available for ${name}? ${url}` },
+  ];
 
   return (
-    <div className="max-w-screen-md mx-auto mt-12">
-      {/* shipping days + trust badges */}
+    <div className="mt-8">
+      {/* WhatsApp chat & order CTA + quick-question chips */}
+      {hasWaCta && (
+        <div className="mb-8">
+          <a href={wa(num, `Hi! I'm interested in this product: ${name} ${url}`)}
+            target="_blank" rel="noopener noreferrer"
+            className="flex items-center justify-between gap-2 rounded-full py-3.5 px-5 text-sm font-bold text-white"
+            style={{ background: "#25D366" }}>
+            <span className="flex items-center gap-2.5"><MessageCircle size={20} /> Chat &amp; order instantly</span>
+            <span aria-hidden>→</span>
+          </a>
+          <div className="flex flex-wrap gap-2 mt-3">
+            {chips.map((c) => (
+              <a key={c.label} href={wa(num, c.msg)} target="_blank" rel="noopener noreferrer"
+                className="text-[12.5px] font-medium rounded-full border border-line px-3.5 py-1.5 text-ink-soft hover:border-ink transition-colors">
+                {c.label}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* trust badges (+ optional shipping-days line) */}
       {pp.shipping?.enabled && (
-        <div className="border-y border-line py-6 mb-8">
+        <div className="border-y border-line py-5 mb-8">
           {pp.shipping.days && (
-            <p className="font-semibold text-sm mb-6 uppercase tracking-wide text-ink">
-              Shipping days: <span className="font-normal">{pp.shipping.days}</span>
+            <p className="font-semibold text-[13px] mb-4 uppercase tracking-wide text-ink">
+              Shipping days: <span className="font-normal text-ink-soft">{pp.shipping.days}</span>
             </p>
           )}
-          <div className="flex justify-between gap-4">
-            <Trust Icon={Truck} label="Free Delivery" />
-            <Trust Icon={RotateCcw} label="48 Hours Returnable" />
-            <Trust Icon={ShieldCheck} label="Cash On Delivery" />
+          <div className="grid grid-cols-3 gap-2">
+            <Trust Icon={Truck} title="Fast dispatch" sub="3–5 days, pan-India" />
+            <Trust Icon={RotateCcw} title="7-day returns" sub="On unused items" />
+            <Trust Icon={ShieldCheck} title="Quality-checked" sub="Every piece" />
           </div>
         </div>
       )}
@@ -84,7 +118,7 @@ export default function ProductExtras({ config }) {
             <span className="text-[13px] font-bold uppercase tracking-[0.16em] text-ink-soft">How it works</span>
             <span className="flex-1 h-px bg-line" />
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             {STEPS.map((s) => (
               <div key={s.n} className="relative border border-line rounded-xl p-4 bg-panel">
                 <span className="absolute top-3 right-3 text-[11px] font-bold text-muted">{s.n}</span>
@@ -93,8 +127,8 @@ export default function ProductExtras({ config }) {
               </div>
             ))}
           </div>
-          {wa && (
-            <a href={`https://wa.me/${wa}?text=${encodeURIComponent("Hi! I'd like to place an order and know more about your process.")}`}
+          {num && (
+            <a href={wa(num, "Hi! I'd like to place an order and know more about your process.")}
               target="_blank" rel="noopener noreferrer"
               className="flex items-center justify-center gap-2 mt-4 rounded-full py-3.5 px-4 text-sm font-semibold text-white"
               style={{ background: "#25D366" }}>

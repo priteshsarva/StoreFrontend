@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useStore } from "../../context/StoreContext";
-import { Heart, Truck, RotateCcw, ShieldCheck, ChevronRight, Check } from "lucide-react";
+import { Heart, ChevronRight, Check } from "lucide-react";
 import { useCart } from "../../context/CartContext";
 import { inr } from "../../lib/money";
 import { useWishlist } from "../../context/WishlistContext";
@@ -214,13 +214,6 @@ export default function StoreProductPage() {
             </button>
           </div>
 
-          {/* assurance strip */}
-          <div className="mt-7 grid grid-cols-3 gap-2 border-y border-line py-5">
-            <Assurance Icon={Truck} title="Fast dispatch" sub="3–5 days, pan-India" />
-            <Assurance Icon={RotateCcw} title="7-day returns" sub="On unused items" />
-            <Assurance Icon={ShieldCheck} title="Quality-checked" sub="Every piece" />
-          </div>
-
           {product.productShortDescription && (
             <div className="mt-7">
               <div className="text-xs uppercase tracking-[0.14em] text-muted mb-2">Details</div>
@@ -229,11 +222,11 @@ export default function StoreProductPage() {
               </p>
             </div>
           )}
+
+          {/* vendor-toggled blocks: WhatsApp CTA, trust badges, accordions, how-it-works */}
+          <ProductExtras config={config} product={product} />
         </div>
       </div>
-
-      {/* vendor-toggled blocks: shipping/trust, info accordions, how-it-works */}
-      <ProductExtras config={config} />
 
       {similar?.length > 0 && (
         <section className="mt-20">
@@ -257,16 +250,6 @@ export default function StoreProductPage() {
           Buy now
         </button>
       </div>
-    </div>
-  );
-}
-
-function Assurance({ Icon, title, sub }) {
-  return (
-    <div className="flex flex-col items-center text-center gap-1.5">
-      <Icon size={20} strokeWidth={1.6} style={{ color: "var(--store-primary, #1a1512)" }} />
-      <div className="text-[12px] font-semibold text-ink leading-none">{title}</div>
-      <div className="text-[11px] text-muted leading-none">{sub}</div>
     </div>
   );
 }

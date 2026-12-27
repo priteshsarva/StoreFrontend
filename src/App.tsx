@@ -23,6 +23,7 @@ import PaymentPage from './pages/store/PaymentPage.jsx';
 import OrderViewPage from './pages/store/OrderViewPage.jsx';
 import PendingPayBanner from './components/store/PendingPayBanner.jsx';
 import PendingPayModal from './components/store/PendingPayModal.jsx';
+import OfferPopup from './components/store/OfferPopup.jsx';
 import AccountPage from './pages/store/AccountPage.jsx';
 import PolicyPage from './pages/store/PolicyPage.jsx';
 import FaqPage from './pages/store/FaqPage.jsx';
@@ -153,6 +154,7 @@ function AppShell() {
             <StoreNavBar />
             <PendingPayBanner />
             <PendingPayModal />
+            <OfferPopup />
             <Routes>
               <Route path="/" element={<StoreHome />} />
               <Route path="/c/:category" element={<StoreCategoryPage />} />

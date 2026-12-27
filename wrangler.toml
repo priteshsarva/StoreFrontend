@@ -22,6 +22,11 @@ directory = "./dist"
 binding = "ASSETS"
 # SPA client-side routing: serve index.html (200) for any unmatched path.
 not_found_handling = "single-page-application"
+# CRITICAL: without this, Cloudflare serves a matching static asset (e.g. index.html
+# for "/") DIRECTLY and the Worker never runs — so the per-store OG rewrite is
+# skipped. run_worker_first makes worker.js execute first; it serves assets itself
+# via env.ASSETS.fetch and rewrites the <head> for social crawlers.
+run_worker_first = true
 
 # Wildcard: <anything>.thekartify.com is served by this Worker. Requires the
 # proxied `*.thekartify.com` DNS record (already in place).

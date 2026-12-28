@@ -181,7 +181,7 @@ function AccountDashboard() {
                   <div className="p-4 flex justify-between items-center gap-3 cursor-pointer" onClick={() => toggleOrder(o)}>
                     <div>
                       <div className="text-ink" style={{ fontWeight: 600 }}>{o.order_no}</div>
-                      <div className="text-muted text-xs mt-0.5">{new Date(o.created_at).toLocaleDateString()} · <span className="capitalize">{o.status}</span></div>
+                      <div className="text-muted text-xs mt-0.5">{new Date(o.created_at).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })} · <span className="capitalize">{o.status}</span></div>
                       <div className="text-xs mt-0.5" style={{ color: payColor }}>{payLabel}</div>
                     </div>
                     <div className="text-right">

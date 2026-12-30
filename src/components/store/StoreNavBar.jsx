@@ -24,7 +24,9 @@ const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
 function navItemsFrom(config) {
   const items = config?.nav?.items;
   if (Array.isArray(items) && items.length) {
-    return items.filter((i) => i && i.category && !isHiddenCategory(i.category)).map((i) => ({ category: i.category, label: i.label || cap(i.category) }));
+    // include !== false → shown in the menu ("In menu"). Old items have no include
+    // field (they were all in-menu), so undefined counts as included.
+    return items.filter((i) => i && i.category && i.include !== false && !isHiddenCategory(i.category)).map((i) => ({ category: i.category, label: i.label || cap(i.category) }));
   }
   return (config?.categories || []).filter((c) => !isHiddenCategory(c)).map((c) => ({ category: c, label: cap(c) }));
 }

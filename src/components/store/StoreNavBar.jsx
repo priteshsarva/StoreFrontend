@@ -255,7 +255,7 @@ export default function StoreNavBar() {
   const subbrandNodes = (Array.isArray(navCfg.subbrands) ? navCfg.subbrands : []).filter((s) => s && s.brand && s.sub_brand);
   const subcatNodes = (Array.isArray(navCfg.subcats) ? navCfg.subcats : []).filter((s) => s && s.subcat);
   const subcatStyle = navCfg.subcat_style === "under" ? "under" : "link"; // individual links vs grouped under their category
-  const customLinks = (Array.isArray(navCfg.links) ? navCfg.links : []).filter((l) => l && l.label && l.url);
+  const customLinks = (Array.isArray(navCfg.links) ? navCfg.links : []).filter((l) => l && l.label && l.url && l.include !== false); // include = "In menu"
   const isExternal = (u) => /^https?:\/\//i.test(u);
   const subbrandTo = (s) => withStore(`/c/${encodeURIComponent(s.category)}?brand=${encodeURIComponent(s.brand)}&sub_brand=${encodeURIComponent(`${s.brand}::${s.sub_brand}`)}`);
   const subcatTo = (s) => withStore(`/c/${encodeURIComponent(s.category)}?cat=${encodeURIComponent(s.subcat)}`);

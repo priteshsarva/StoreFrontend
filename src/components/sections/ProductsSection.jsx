@@ -9,7 +9,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { useStore } from "../../context/StoreContext";
-import { withStore } from "../../lib/tenant";
+import { withStore, homeFeedCategories } from "../../lib/tenant";
 import { useAutoRefresh } from "../../lib/useAutoRefresh";
 import ProductRail from "../store/ProductRail";
 import ProductCard from "../store/ProductCard";
@@ -26,7 +26,7 @@ export default function ProductsSection({ category, limit = 8, style = "rail", v
   //     show the FIRST one that returns products. So an empty or broken lead
   //     category (missing/corrupt data, out-of-stock only) never leaves the
   //     rail blank while another category has stock.
-  const cats = category ? [category] : (config?.categories || []);
+  const cats = category ? [category] : homeFeedCategories(config);
 
   useEffect(() => {
     let alive = true;

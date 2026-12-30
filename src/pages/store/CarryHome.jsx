@@ -10,7 +10,7 @@ import { useStore } from "../../context/StoreContext";
 import { useWishlist } from "../../context/WishlistContext";
 import ReviewsSlider from "../../components/store/ReviewsSlider";
 import FeaturedBrands from "../../components/store/FeaturedBrands";
-import { withStore, homeCategories, mixGroups } from "../../lib/tenant";
+import { withStore, homeCategories, homeTiles, mixGroups } from "../../lib/tenant";
 import { inr } from "../../lib/money";
 import { useAutoRefresh } from "../../lib/useAutoRefresh";
 import { useCategoryFilter } from "../../lib/useCategoryFilter";
@@ -77,10 +77,10 @@ function Tile({ p }) {
 
 function LookTile({ t, ratio }) {
   return (
-    <Link to={withStore(`/c/${encodeURIComponent(t.cat)}`)} className="group relative block overflow-hidden" style={{ aspectRatio: ratio, background: "var(--k-gray)" }}>
-      <img src={t.img} alt={t.cat} loading="lazy" className="absolute inset-0 w-full h-full object-cover transition duration-700 group-hover:scale-[1.04]" />
+    <Link to={t.to} className="group relative block overflow-hidden" style={{ aspectRatio: ratio, background: "var(--k-gray)" }}>
+      <img src={t.img} alt={t.label} loading="lazy" className="absolute inset-0 w-full h-full object-cover transition duration-700 group-hover:scale-[1.04]" />
       <div className="absolute inset-0 transition-colors duration-300 group-hover:bg-black/10" />
-      <span className="k-look-label">{cap(t.cat)}</span>
+      <span className="k-look-label">{t.label}</span>
     </Link>
   );
 }
@@ -133,7 +133,7 @@ export default function CarryHome() {
   }, [groups, hero.image_url]);
 
   const { catTiles, heroShot, collection, best, campaign } = alloc;
-  const lookbook = catTiles.filter((t) => homeCats.includes(t.cat)).slice(0, 4);
+  const lookbook = homeTiles(config, catTiles, 4);
 
   // Hero slides: the vendor's hero image first, then category shots, so the
   // crossfade still has something to show on a store with no hero uploaded.
@@ -184,7 +184,7 @@ export default function CarryHome() {
       {multi && (
         <section className="max-w-[1280px] mx-auto px-4 md:px-8 pt-8 md:pt-12"
           style={{ "--cat-fg": "var(--k-ink)", "--cat-line": "var(--k-line)", "--cat-active-bg": "var(--k-ink)", "--cat-active-fg": "var(--k-paper)" }}>
-          <CategoryTabs categories={config?.categories || []} selected={selected} onSelect={setSelected} />
+          <CategoryTabs categories={homeCats} selected={selected} onSelect={setSelected} />
         </section>
       )}
 
@@ -207,7 +207,7 @@ export default function CarryHome() {
       {lookbook.length > 0 && (
         <section className="max-w-[1280px] mx-auto px-4 md:px-8 pt-12 md:pt-20">
           <div className="grid gap-3 md:gap-4" style={{ gridTemplateColumns: `repeat(${Math.min(lookbook.length, 3)}, minmax(0,1fr))` }}>
-            {lookbook.slice(0, 3).map((t) => <LookTile key={t.cat} t={t} ratio="3/4" />)}
+            {lookbook.slice(0, 3).map((t) => <LookTile key={t.key} t={t} ratio="3/4" />)}
           </div>
           {lookbook[3] && <div className="mt-3 md:mt-4"><LookTile t={lookbook[3]} ratio="21/9" /></div>}
         </section>

@@ -9,7 +9,7 @@ import { Link } from "react-router-dom";
 import { Heart, ArrowRight, ArrowLeft, Star, Truck, ShieldCheck, RotateCcw, Headphones } from "lucide-react";
 import { useStore } from "../../context/StoreContext";
 import { useWishlist } from "../../context/WishlistContext";
-import { withStore, homeCategories, mixGroups } from "../../lib/tenant";
+import { withStore, homeCategories, homeTiles, mixGroups } from "../../lib/tenant";
 import { inr } from "../../lib/money";
 import { useAutoRefresh } from "../../lib/useAutoRefresh";
 import { useCategoryFilter } from "../../lib/useCategoryFilter";
@@ -166,7 +166,7 @@ export default function DripHome() {
 
   const { catTiles, heroShots, best, banner, arrivals, products } = alloc;
   const brandStrip = brandItems.slice(0, 8).map((b) => ({ label: b.label || b.brand, img: b.thumbnail, to: withStore(`/c/${encodeURIComponent(b.category)}?brand=${encodeURIComponent(b.brand)}`) }));
-  const categoryTiles = (homeCats.length ? catTiles.filter((t) => homeCats.includes(t.cat)) : catTiles).slice(0, 6);
+  const categoryTiles = homeTiles(config, catTiles, 6);
   const heroImg = hero.image_url || heroShots[0]?.thumbnail;
   const heroFloat = hero.image_url ? heroShots[0] : heroShots[1];
   // the big shot is a real product unless a static hero banner image is set
@@ -222,7 +222,7 @@ export default function DripHome() {
       {multi && (
         <section className="max-w-[1280px] mx-auto px-5 md:px-8 pb-2"
           style={{ "--cat-fg": "var(--d-ink)", "--cat-line": "var(--d-line)", "--cat-active-bg": "var(--d-ink)", "--cat-active-fg": "var(--d-paper)" }}>
-          <CategoryTabs categories={config?.categories || []} selected={selected} onSelect={setSelected} />
+          <CategoryTabs categories={homeCats} selected={selected} onSelect={setSelected} />
         </section>
       )}
 
@@ -244,10 +244,10 @@ export default function DripHome() {
           <SectionHead title="Shop by Category" centered />
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-5">
             {categoryTiles.map((t) => (
-              <Link key={t.cat} to={withStore(`/c/${encodeURIComponent(t.cat)}`)} className="group relative block overflow-hidden" style={{ aspectRatio: "16/10", background: "var(--d-grey)" }}>
-                <img src={t.img} alt={t.cat} loading="lazy" className="absolute inset-0 w-full h-full object-cover transition duration-500 group-hover:scale-105" />
+              <Link key={t.key} to={t.to} className="group relative block overflow-hidden" style={{ aspectRatio: "16/10", background: "var(--d-grey)" }}>
+                <img src={t.img} alt={t.label} loading="lazy" className="absolute inset-0 w-full h-full object-cover transition duration-500 group-hover:scale-105" />
                 <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(8,8,8,0.6), transparent 55%)" }} />
-                <div className="absolute left-4 bottom-3 d-title text-white text-[15px] md:text-[18px] uppercase">{cap(t.cat)}</div>
+                <div className="absolute left-4 bottom-3 d-title text-white text-[15px] md:text-[18px] uppercase">{t.label}</div>
               </Link>
             ))}
           </div>

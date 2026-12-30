@@ -9,7 +9,7 @@ import { ArrowRight, Wrench, Truck, ShieldCheck, Car } from "lucide-react";
 import { useStore } from "../../context/StoreContext";
 import ReviewsSlider from "../../components/store/ReviewsSlider";
 import FeaturedBrands from "../../components/store/FeaturedBrands";
-import { withStore, homeCategories, mixGroups } from "../../lib/tenant";
+import { withStore, homeCategories, homeTiles, mixGroups } from "../../lib/tenant";
 import { useCategoryFilter } from "../../lib/useCategoryFilter";
 import CategoryTabs from "../../components/store/CategoryTabs";
 import { inr } from "../../lib/money";
@@ -96,8 +96,8 @@ export default function RedlineHome() {
 
   const { catTiles, heroProduct, flash, popular, interior, bannerA, bannerB } = alloc;
   const heroImg = hero.image_url || heroProduct?.thumbnail || bannerA?.thumbnail;
-  const featured = catTiles.filter((t) => homeCats.includes(t.cat)).slice(0, 3);
-  const topCats = catTiles.filter((t) => homeCats.includes(t.cat)).slice(0, 6);
+  const featured = homeTiles(config, catTiles, 3);
+  const topCats = homeTiles(config, catTiles, 6);
 
   const railRef = useRef(null);
   const slide = (dir) => { const el = railRef.current; if (el) el.scrollBy({ left: dir * Math.round(el.clientWidth * 0.85), behavior: "smooth" }); };
@@ -125,7 +125,7 @@ export default function RedlineHome() {
       {multi && (
         <section className="border-b border-[var(--color-line)] bg-[var(--store-bg)]">
           <div className="max-w-[1440px] mx-auto px-4 md:px-10 py-4">
-            <CategoryTabs categories={config?.categories || []} selected={selected} onSelect={setSelected} />
+            <CategoryTabs categories={homeCats} selected={selected} onSelect={setSelected} />
           </div>
         </section>
       )}
@@ -134,11 +134,11 @@ export default function RedlineHome() {
       {featured.length > 0 && (
         <section className={`grid gap-[2px] bg-[var(--store-bg)] ${featured.length === 1 ? "grid-cols-1" : "grid-cols-1 md:grid-cols-3"}`}>
           {featured.map((t) => (
-            <Link key={t.cat} to={withStore(`/c/${encodeURIComponent(t.cat)}`)} className="group relative block overflow-hidden bg-[var(--store-secondary)]" style={{ aspectRatio: featured.length === 1 ? "21/9" : "1/1" }}>
-              <img src={t.img} alt={t.cat} className="absolute inset-0 w-full h-full object-cover opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-95" />
+            <Link key={t.key} to={t.to} className="group relative block overflow-hidden bg-[var(--store-secondary)]" style={{ aspectRatio: featured.length === 1 ? "21/9" : "1/1" }}>
+              <img src={t.img} alt={t.label} className="absolute inset-0 w-full h-full object-cover opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-95" />
               <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(8,8,8,0.8), transparent 55%)" }} />
               <div className="absolute inset-x-0 bottom-0 p-6">
-                <div className="r-display text-white text-2xl md:text-3xl uppercase">{cap(t.cat)}</div>
+                <div className="r-display text-white text-2xl md:text-3xl uppercase">{t.label}</div>
                 <span className="inline-block mt-3 text-[11px] uppercase tracking-[0.14em] text-white border border-white/70 px-4 py-1.5">Shop now</span>
               </div>
             </Link>
@@ -165,10 +165,10 @@ export default function RedlineHome() {
           <h2 className="r-display text-[22px] md:text-[32px] uppercase text-center mb-8">Top Categories</h2>
           <div className="grid gap-3 md:gap-4 mx-auto" style={{ gridTemplateColumns: `repeat(${Math.min(topCats.length, 3)}, minmax(0, 1fr))`, maxWidth: topCats.length < 3 ? `${topCats.length * 460}px` : undefined }}>
             {topCats.map((t) => (
-              <Link key={t.cat} to={withStore(`/c/${encodeURIComponent(t.cat)}`)} className="group relative block overflow-hidden bg-[var(--store-secondary)]" style={{ aspectRatio: "16/10" }}>
-                <img src={t.img} alt={t.cat} className="absolute inset-0 w-full h-full object-cover opacity-80 transition duration-500 group-hover:scale-105" />
+              <Link key={t.key} to={t.to} className="group relative block overflow-hidden bg-[var(--store-secondary)]" style={{ aspectRatio: "16/10" }}>
+                <img src={t.img} alt={t.label} className="absolute inset-0 w-full h-full object-cover opacity-80 transition duration-500 group-hover:scale-105" />
                 <div className="absolute inset-0 flex items-center justify-center" style={{ background: "rgba(8,8,8,0.35)" }}>
-                  <span className="r-display text-white text-lg md:text-2xl uppercase">{cap(t.cat)}</span>
+                  <span className="r-display text-white text-lg md:text-2xl uppercase">{t.label}</span>
                 </div>
               </Link>
             ))}

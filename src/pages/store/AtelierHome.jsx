@@ -10,7 +10,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useStore } from "../../context/StoreContext";
 import ReviewsSlider from "../../components/store/ReviewsSlider";
 import FeaturedBrands from "../../components/store/FeaturedBrands";
-import { withStore, homeCategories, mixGroups } from "../../lib/tenant";
+import { withStore, homeCategories, homeTiles, mixGroups } from "../../lib/tenant";
 import { useCategoryFilter } from "../../lib/useCategoryFilter";
 import CategoryTabs from "../../components/store/CategoryTabs";
 import { inr } from "../../lib/money";
@@ -67,7 +67,7 @@ export default function AtelierHome() {
   }, [cats.join("|"), refresh]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pool = useMemo(() => mixGroups(groups).filter((p) => p.thumbnail), [groups]); // mix across categories
-  const catCards = useMemo(() => (groups || []).filter((g) => homeCats.includes(g.cat) && g.items.some((i) => i.thumbnail)).slice(0, 3), [groups, homeCats.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+  const catCards = useMemo(() => homeTiles(config, (groups || []).map((g) => ({ cat: g.cat, img: g.items.find((i) => i.thumbnail)?.thumbnail })).filter((t) => t.img), 3), [groups, config]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hero = config?.hero || {};
   const storeName = config?.store_name || "";
@@ -131,7 +131,7 @@ export default function AtelierHome() {
       {multi && (
         <section className="max-w-[1440px] mx-auto px-4 md:px-10 pt-12 md:pt-20"
           style={{ "--cat-fg": "var(--color-ink)", "--cat-line": "var(--color-line)", "--cat-active-bg": "var(--color-ink)", "--cat-active-fg": "var(--store-bg, #fff)" }}>
-          <CategoryTabs categories={config?.categories || []} selected={selected} onSelect={setSelected} />
+          <CategoryTabs categories={homeCats} selected={selected} onSelect={setSelected} />
         </section>
       )}
 
@@ -144,13 +144,13 @@ export default function AtelierHome() {
         return (
           <section className="grid gap-[2px] bg-[var(--store-bg)]" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
             {catCards.slice(0, 3).map((g) => {
-              const img = g.items.find((i) => i.thumbnail)?.thumbnail;
+              const img = g.img;
               return (
-                <Link key={g.cat} to={withStore(`/c/${encodeURIComponent(g.cat)}`)} className="group relative block overflow-hidden" style={{ aspectRatio: solo ? "21/9" : "3/4.2", background: "var(--color-panel)" }}>
-                  {img && <img src={img} alt={g.cat} className="absolute inset-0 w-full h-full object-cover transition duration-[900ms] ease-out group-hover:scale-[1.04]" />}
+                <Link key={g.key} to={g.to} className="group relative block overflow-hidden" style={{ aspectRatio: solo ? "21/9" : "3/4.2", background: "var(--color-panel)" }}>
+                  {img && <img src={img} alt={g.label} className="absolute inset-0 w-full h-full object-cover transition duration-[900ms] ease-out group-hover:scale-[1.04]" />}
                   <div className="absolute inset-0" style={{ background: solo ? "linear-gradient(to top, rgba(0,0,0,0.3), transparent 55%)" : "transparent" }} />
                   <div className={`absolute inset-x-0 bottom-0 flex ${solo ? "justify-start px-6 md:px-14" : "justify-center"} pb-7`}>
-                    <span className="a-btn">Shop {cap(g.cat)}</span>
+                    <span className="a-btn">Shop {g.label}</span>
                   </div>
                 </Link>
               );

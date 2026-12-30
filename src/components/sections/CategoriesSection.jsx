@@ -23,7 +23,7 @@ export default function CategoriesSection({ categories, thumbnail_from = "first_
   const items = (categories && categories.length
     ? categories.map((c) => ({ category: c, label: cap(c), thumbnail: "" }))
     : (Array.isArray(navItems) && navItems.length
-        ? navItems.filter((i) => i && i.category).map((i) => ({ category: i.category, label: i.label || cap(i.category), thumbnail: i.thumbnail || "" }))
+        ? navItems.filter((i) => i && i.category && i.on_home !== false).map((i) => ({ category: i.category, label: i.label || cap(i.category), thumbnail: i.thumbnail || "" }))
         : (config?.categories || []).map((c) => ({ category: c, label: cap(c), thumbnail: "" }))))
     .filter((i) => !isHiddenCategory(i.category));
   const cats = items.map((i) => i.category);

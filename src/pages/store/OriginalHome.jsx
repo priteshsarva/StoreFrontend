@@ -13,7 +13,7 @@ import CategoryTabs from "../../components/store/CategoryTabs";
 import { useCategoryFilter } from "../../lib/useCategoryFilter";
 import ProductCard from "../../components/store/ProductCard";
 import ReviewsSlider from "../../components/store/ReviewsSlider";
-import { withStore, isHiddenCategory } from "../../lib/tenant";
+import { withStore, isHiddenCategory, homeFeedCategories } from "../../lib/tenant";
 import { watchBrandImg } from "../../lib/watchBrandImg";
 import { useAutoRefresh } from "../../lib/useAutoRefresh";
 
@@ -53,7 +53,7 @@ export default function OriginalHome() {
   useEffect(() => {
     // a mixed "All products" rail — only meaningful when the store sells >1 category
     if (!multiCat) { setAllProducts([]); return; }
-    api.products({ category: "all", limit: 14 }).then((r) => setAllProducts(r.results || [])).catch(() => setAllProducts([]));
+    api.products({ category: "all", limit: 14 }).then((r) => { const feed = homeFeedCategories(config); setAllProducts((r.results || []).filter((p) => !p.dbName || feed.includes(p.dbName))); }).catch(() => setAllProducts([]));
   }, [multiCat, refresh]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // No repeats: give each category's "Best of" rail and "New arrivals" grid a

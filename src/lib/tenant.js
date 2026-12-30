@@ -54,3 +54,30 @@ export function homeCategories(config) {
   }
   return displayCategories(config);
 }
+
+// Categories whose PRODUCTS feed the home page (rails, grids, the category tabs'
+// "All"): everything except the ones the vendor switched "On home" OFF for. Hidden
+// dbs (e.g. "jd") stay in the feed unless switched off too. If the vendor turned
+// every category off, fall back to all so the home page is never product-less.
+export function homeFeedCategories(config) {
+  const all = config?.categories || [];
+  const off = new Set((config?.nav?.items || []).filter((i) => i && i.on_home === false).map((i) => i.category));
+  const on = all.filter((c) => !off.has(c));
+  return on.length ? on : all;
+}
+
+// Home-page tiles, shared by every layout: the "On home" categories (vendor's menu
+// label + thumbnail win over the auto ones) followed by the custom links the vendor
+// put "On home" (those need a thumbnail — tiles are image-led). catTiles is the
+// layout's own [{ cat, img }] list. Returns [{ key, label, img, to }].
+export function homeTiles(config, catTiles, max = 6) {
+  const items = config?.nav?.items || [];
+  const home = homeCategories(config);
+  const cats = (catTiles || []).filter((t) => home.includes(t.cat)).map((t) => {
+    const it = items.find((i) => i && i.category === t.cat) || {};
+    return { ...t, key: t.cat, label: it.label || t.cat.charAt(0).toUpperCase() + t.cat.slice(1), img: it.thumbnail || t.img, to: withStore(`/c/${encodeURIComponent(t.cat)}`) };
+  });
+  const links = (config?.nav?.links || []).filter((l) => l && l.label && l.url && l.on_home && l.thumbnail)
+    .map((l, i) => ({ key: `link${i}`, label: l.label, img: l.thumbnail, to: /^https?:\/\//i.test(l.url) ? l.url : withStore(l.url) }));
+  return [...cats, ...links].slice(0, max);
+}

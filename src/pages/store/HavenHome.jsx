@@ -8,7 +8,7 @@ import { Link } from "react-router-dom";
 import { useStore } from "../../context/StoreContext";
 import ReviewsSlider from "../../components/store/ReviewsSlider";
 import FeaturedBrands from "../../components/store/FeaturedBrands";
-import { withStore, homeCategories, mixGroups } from "../../lib/tenant";
+import { withStore, homeCategories, homeTiles, mixGroups } from "../../lib/tenant";
 import { useCategoryFilter } from "../../lib/useCategoryFilter";
 import CategoryTabs from "../../components/store/CategoryTabs";
 import { inr } from "../../lib/money";
@@ -77,8 +77,8 @@ export default function HavenHome() {
   const { catTiles, heroRight, finishingHero, finishing, kitchenHero, kitchen, feature, gallery } = alloc;
   const heroLeftImg = hero.image_url || catTiles[0]?.img || finishing[0]?.thumbnail;
   const heroRightImg = heroRight?.thumbnail || catTiles[1]?.img;
-  const strip = catTiles.filter((t) => homeCats.includes(t.cat)).slice(0, 5);
-  const rooms = catTiles.filter((t) => homeCats.includes(t.cat)).slice(0, 4);
+  const strip = homeTiles(config, catTiles, 5);
+  const rooms = homeTiles(config, catTiles, 4);
 
   return (
     <div className="haven" style={{ background: "var(--store-bg)", color: "var(--color-ink)" }}>
@@ -107,7 +107,7 @@ export default function HavenHome() {
       {/* ---------------- CATEGORY SWITCHER ---------------- */}
       {multi && (
         <section className="max-w-[1440px] mx-auto px-4 md:px-10 pt-10 md:pt-16">
-          <CategoryTabs categories={config?.categories || []} selected={selected} onSelect={setSelected} />
+          <CategoryTabs categories={homeCats} selected={selected} onSelect={setSelected} />
         </section>
       )}
 
@@ -116,11 +116,11 @@ export default function HavenHome() {
         <section className="max-w-[1440px] mx-auto px-4 md:px-10 pt-10 md:pt-16">
           <div className="grid gap-3 md:gap-4" style={{ gridTemplateColumns: `repeat(${Math.min(strip.length, 5)}, minmax(0,1fr))` }}>
             {strip.map((t) => (
-              <Link key={t.cat} to={withStore(`/c/${encodeURIComponent(t.cat)}`)} className="group block">
+              <Link key={t.key} to={t.to} className="group block">
                 <div className="overflow-hidden" style={{ aspectRatio: strip.length === 1 ? "21/9" : "3/4", background: "var(--color-panel)" }}>
-                  <img src={t.img} alt={t.cat} className="w-full h-full object-cover transition duration-[900ms] group-hover:scale-105" />
+                  <img src={t.img} alt={t.label} className="w-full h-full object-cover transition duration-[900ms] group-hover:scale-105" />
                 </div>
-                <div className="h-serif text-center text-[15px] md:text-[18px] mt-3">{cap(t.cat)}</div>
+                <div className="h-serif text-center text-[15px] md:text-[18px] mt-3">{t.label}</div>
               </Link>
             ))}
           </div>
@@ -184,11 +184,11 @@ export default function HavenHome() {
         <section className="max-w-[1440px] mx-auto px-4 md:px-10 pt-14 md:pt-24">
           <div className={`grid gap-3 md:gap-4 ${rooms.length === 1 ? "grid-cols-1" : "grid-cols-2 md:grid-cols-4"}`}>
             {rooms.map((t) => (
-              <Link key={t.cat} to={withStore(`/c/${encodeURIComponent(t.cat)}`)} className="group relative block overflow-hidden" style={{ aspectRatio: rooms.length === 1 ? "21/9" : "3/4", background: "var(--color-panel)" }}>
-                <img src={t.img} alt={t.cat} className="absolute inset-0 w-full h-full object-cover transition duration-[900ms] group-hover:scale-105" />
+              <Link key={t.key} to={t.to} className="group relative block overflow-hidden" style={{ aspectRatio: rooms.length === 1 ? "21/9" : "3/4", background: "var(--color-panel)" }}>
+                <img src={t.img} alt={t.label} className="absolute inset-0 w-full h-full object-cover transition duration-[900ms] group-hover:scale-105" />
                 <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(46,33,26,0.55), transparent 50%)" }} />
                 <div className="absolute inset-x-0 bottom-0 p-4">
-                  <div className="h-serif text-white text-[16px] md:text-[20px]">The {cap(t.cat)}</div>
+                  <div className="h-serif text-white text-[16px] md:text-[20px]">The {t.label}</div>
                   <div className="text-white/80 text-[11px] mt-1">Shop the look →</div>
                 </div>
               </Link>

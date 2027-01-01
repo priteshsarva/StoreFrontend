@@ -30,6 +30,8 @@ import FaqPage from './pages/store/FaqPage.jsx';
 import WishlistPage from './pages/store/WishlistPage.jsx';
 import StoreNotFound from './pages/store/StoreNotFound.jsx';
 import StoreLoader from './components/store/StoreLoader.jsx';
+import HappyCustomersPage from './pages/store/HappyCustomersPage.jsx';
+import { storeLayout } from './components/store/storeLayouts.js';
 
 import ScrollToTop from './components/ScrollToTop.jsx';
 import RouteTracker from './components/RouteTracker.jsx';
@@ -139,6 +141,9 @@ function AppShell() {
     return (p === '/' || p.startsWith('/p/')) && window.self === window.top;
   });
   const loader = showIntro && status !== 'not-found' ? <StoreLoader /> : null;
+  // Some layouts cover the whole store: palette + fonts for every page, and a footer
+  // that scrolls normally instead of being revealed from behind the page.
+  const layout = storeLayout(config);
   const content =
     status === 'loading' ? <div className="min-h-screen" />
     : status !== 'ready' ? <StoreNotFound reason={status} />
@@ -150,7 +155,7 @@ function AppShell() {
           <RouteTracker />
           {/* content sits ON TOP of the fixed footer; its solid background hides
               the footer until the page is scrolled to the very bottom */}
-          <div style={{ position: 'relative', zIndex: 1, background: 'var(--color-paper, #ffffff)', marginBottom: footerH }}>
+          <div style={{ position: 'relative', zIndex: 1, background: 'var(--color-paper, #ffffff)', marginBottom: layout ? 0 : footerH }}>
             <StoreNavBar />
             <PendingPayBanner />
             <PendingPayModal />
@@ -167,22 +172,28 @@ function AppShell() {
               <Route path="/o/:orderNo" element={<OrderViewPage />} />
               <Route path="/account" element={<AccountPage />} />
               <Route path="/policy/:kind" element={<PolicyPage />} />
+              <Route path="/happy-customers" element={<HappyCustomersPage />} />
               <Route path="/faq" element={<FaqPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </div>
           {/* fixed, behind everything — revealed as the content slides up. Extra
               bottom padding on mobile so its last line clears the bottom nav. */}
-          <div ref={footerRef} className="pb-[64px] md:pb-0" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 0 }}>
+          {layout ? <layout.Footer /> : <div ref={footerRef} className="pb-[64px] md:pb-0" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 0 }}>
             <StoreFooter />
-          </div>
+          </div>}
           <MobileBottomNav />
         </CustomerAuthProvider>
       </WishlistProvider>
     </CartProvider>
     );
 
-  return <>{loader}{content}</>;
+  return (
+    <div className={layout?.cls} style={layout?.vars(config?.theme) as React.CSSProperties}>
+      {layout && <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?family=${layout.fonts}&display=swap`} />}
+      {loader}{content}
+    </div>
+  );
 }
 
 const App = () => (

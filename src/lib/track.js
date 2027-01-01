@@ -24,6 +24,32 @@ function sid() {
   } catch { return ""; }
 }
 
+// Persistent anonymous visitor id — survives tabs and return visits (the session
+// id above is per-tab), so the portal can tell new from returning visitors and
+// group all of one person's sessions together.
+function vid() {
+  try {
+    let id = localStorage.getItem("spp_vid");
+    if (!id) { id = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("spp_vid", id); }
+    return id;
+  } catch { return ""; }
+}
+
+// City-level location, from the storefront's edge Worker (/__geo). Looked up once
+// per tab and cached; absent on local dev (no Worker) → events just carry no geo.
+let geo = null, geoAsked = false;
+function loadGeo() {
+  if (geoAsked || typeof window === "undefined") return;
+  geoAsked = true;
+  try {
+    const cached = sessionStorage.getItem("spp_geo");
+    if (cached) { geo = JSON.parse(cached); return; }
+    fetch("/__geo").then((r) => (r.ok ? r.json() : null)).then((g) => {
+      if (g && g.country) { geo = g; try { sessionStorage.setItem("spp_geo", JSON.stringify(g)); } catch { /* full */ } }
+    }).catch(() => {});
+  } catch { /* ignore */ }
+}
+
 function headers(slug) {
   const h = { "Content-Type": "application/json" };
   try { h["X-Store-Host"] = window.location.hostname.toLowerCase(); } catch { /* ssr */ }
@@ -43,7 +69,7 @@ export function flush() {
       method: "POST",
       keepalive: true,                 // survives navigation / tab close
       headers: headers(slug),
-      body: JSON.stringify({ session_id: sid(), events }),
+      body: JSON.stringify({ session_id: sid(), visitor_id: vid(), geo: geo || undefined, events }),
     }).catch(() => {});
   } catch { /* ignore */ }
 }
@@ -146,6 +172,7 @@ function onClick(e) {
 function ensureListeners() {
   if (listenersOn || typeof window === "undefined") return;
   listenersOn = true;
+  loadGeo();
   try {
     document.addEventListener("click", onClick, { capture: true, passive: true });
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") closePageAndFlush(); });

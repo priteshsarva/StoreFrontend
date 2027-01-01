@@ -88,7 +88,7 @@ export default function CheckoutPage() {
       const note = lineItems.filter((it) => it.size).map((it) => `${it.name}: Size ${it.size}`).join("; ") || undefined;
 
       const r = await api.createOrder({
-        items: lineItems.map((it) => ({ product_id: it.product_id, db_name: it.db_name, qty: it.qty, size: it.size || undefined })),
+        items: lineItems.map((it) => ({ product_id: it.product_id, db_name: it.db_name, qty: it.qty, size: it.size || undefined, box_id: it.box_id })),
         ...(address ? { address } : { address_id: addressId }),
         buyer_name: address ? address.name : undefined,
         buyer_phone: address ? address.phone : undefined,

@@ -5,12 +5,23 @@ import { resolveSlug, isQueryTenantHost } from "./storeApi";
 // "copy link address", or open-in-new-tab would land on "no store". Append the
 // param to every link target on those hosts so the tenant always survives. On a
 // real per-store domain the subdomain carries the tenant — return path untouched.
+//
+// An owner previewing a layout (?preset= / ?palette=) keeps that preview on every
+// link too, because a layout can style more than the homepage.
 export function withStore(path) {
-  if (typeof window === "undefined" || !isQueryTenantHost()) return path;
-  const slug = resolveSlug();
-  if (!slug) return path;
-  return `${path}${path.includes("?") ? "&" : "?"}store=${encodeURIComponent(slug)}`;
+  if (typeof window === "undefined") return path;
+  const here = new URLSearchParams(window.location.search);
+  const extra = new URLSearchParams();
+  const slug = isQueryTenantHost() && resolveSlug();
+  if (slug) extra.set("store", slug);
+  for (const k of ["preset", "palette"]) if (here.get(k)) extra.set(k, here.get(k));
+  const qs = extra.toString();
+  return qs ? `${path}${path.includes("?") ? "&" : "?"}${qs}` : path;
 }
+
+// The layout in effect: ?preset= (preview, never saved) wins over the vendor's choice.
+export const activePreset = (config) =>
+  new URLSearchParams(window.location.search).get("preset") || config?.preset || null;
 
 // Categories a home layout should feature: the vendor's "on home" selection from
 // the portal Navigation panel (config.nav.items, in their order), falling back to

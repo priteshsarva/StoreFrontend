@@ -16,6 +16,7 @@ import { useCustomerAuth } from "../../context/CustomerAuthContext";
 import { withStore, isHiddenCategory } from "../../lib/tenant";
 import StoreAnnouncementBar from "./StoreAnnouncementBar";
 import ProductCard from "./ProductCard";
+import { storeLayout } from "./storeLayouts";
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
 
@@ -176,7 +177,7 @@ function MobileCategory({ node, onNavigate }) {
 
 export default function StoreNavBar() {
   const { config, api } = useStore();
-  const { count } = useCart();
+  const { count, total } = useCart();
   const wishlist = useWishlist();
   const auth = useCustomerAuth();
   const navigate = useNavigate();
@@ -232,7 +233,7 @@ export default function StoreNavBar() {
     const term = q.trim();
     if (term) {
       api.track("search", { meta: { q: term.slice(0, 120) } }); // behaviour: what shoppers look for
-      navigate(`/search?q=${encodeURIComponent(term)}`);
+      navigate(withStore(`/search?q=${encodeURIComponent(term)}`));
       closeSearch();
     }
   }
@@ -262,6 +263,7 @@ export default function StoreNavBar() {
   // featured sub-categories grouped by their parent category (for the "under" style)
   const subcatGroups = subcatNodes.reduce((acc, s) => { (acc[s.category] ||= []).push(s); return acc; }, {});
 
+  const Header = storeLayout(config)?.Header; // whole-store layouts bring their own
   const logo = config?.logo_url
     ? <img src={config.logo_url} alt={config.store_name} className="h-10 md:h-12 w-auto" />
     : <span className="font-display text-xl md:text-2xl tracking-tight text-ink">{config?.store_name}</span>;
@@ -341,6 +343,9 @@ export default function StoreNavBar() {
     // inset-0` to the 64px header instead of the viewport (drawer collapses to
     // a strip). Keeping them outside anchors `fixed` to the viewport.
     <>
+    {Header ? (
+      <Header {...{ logo, navLinks, customer, count, total }} onMenu={() => setMenuOpen(true)} onSearch={() => setSearchOpen(true)} />
+    ) : (
     <header
       className="sticky top-0 z-30 backdrop-blur-md border-b"
       style={{
@@ -382,6 +387,7 @@ export default function StoreNavBar() {
         </div>
       )}
     </header>
+    )}
 
       {searchOpen && (
         <div className="fixed inset-0 z-50 bg-ink/50 backdrop-blur-sm" onClick={closeSearch}>

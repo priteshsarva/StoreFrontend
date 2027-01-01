@@ -222,16 +222,11 @@ export default function HavenHome() {
       <FeaturedBrands />
 
       {/* ---------------- REVIEWS ---------------- */}
-      <section className="mt-16 md:mt-24 py-14 md:py-20 px-6" style={{ background: "var(--color-panel)" }}>
-        {Array.isArray(config?.reviews) && config.reviews.length
-          ? <div className="max-w-[1100px] mx-auto"><ReviewsSlider images={config.reviews} /></div>
-          : (
-            <div className="max-w-[760px] mx-auto text-center">
-              <p className="h-serif text-[22px] md:text-[30px] leading-snug">“Beautifully made and warm in every detail — exactly what I hoped for.”</p>
-              <div className="mt-6 text-[12px] uppercase tracking-[0.18em]" style={{ color: "var(--color-ink-soft)" }}>{storeName || "A happy customer"}</div>
-            </div>
-          )}
-      </section>
+      {Array.isArray(config?.reviews) && config.reviews.length > 0 && (
+        <section className="mt-16 md:mt-24 py-14 md:py-20 px-6" style={{ background: "var(--color-panel)" }}>
+          <div className="max-w-[1100px] mx-auto"><ReviewsSlider images={config.reviews} /></div>
+        </section>
+      )}
 
       {!groups && <div className="min-h-[40vh]" />}
 

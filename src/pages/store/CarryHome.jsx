@@ -5,7 +5,7 @@
 // gives each section a fresh slice, so NO product repeats on the landing page.
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Heart, Eye, Star } from "lucide-react";
+import { Heart, Eye } from "lucide-react";
 import { useStore } from "../../context/StoreContext";
 import { useWishlist } from "../../context/WishlistContext";
 import ReviewsSlider from "../../components/store/ReviewsSlider";
@@ -240,22 +240,12 @@ export default function CarryHome() {
       <div className="k-partners"><FeaturedBrands title="Our partners" /></div>
 
       {/* ---------------- HAPPY CUSTOMERS ---------------- */}
-      <section className="mt-12 md:mt-20 py-12 md:py-16 px-4 md:px-8" style={{ background: "var(--k-gray)" }}>
-        <SectionHead title="Happy customers" sub="What people are saying about us" />
-        {Array.isArray(config?.reviews) && config.reviews.length
-          ? <div className="max-w-[1100px] mx-auto"><ReviewsSlider images={config.reviews} /></div>
-          : (
-            <div className="max-w-[640px] mx-auto text-center">
-              <div className="flex justify-center gap-1 mb-4">
-                {[0, 1, 2, 3, 4].map((i) => <Star key={i} size={14} fill="#f5b50a" color="#f5b50a" />)}
-              </div>
-              <p className="text-[14px] md:text-[16px] leading-relaxed" style={{ color: "var(--k-ink)" }}>
-                “Well made, roomy, and it has held up to daily use — exactly what I was looking for.”
-              </p>
-              <div className="mt-5 text-[11px] uppercase tracking-[0.18em]" style={{ color: "var(--k-ink-soft)" }}>{storeName || "A happy customer"}</div>
-            </div>
-          )}
-      </section>
+      {Array.isArray(config?.reviews) && config.reviews.length > 0 && (
+        <section className="mt-12 md:mt-20 py-12 md:py-16 px-4 md:px-8" style={{ background: "var(--k-gray)" }}>
+          <SectionHead title="Happy customers" sub="What people are saying about us" />
+          <div className="max-w-[1100px] mx-auto"><ReviewsSlider images={config.reviews} /></div>
+        </section>
+      )}
 
       {!groups && <div className="min-h-[40vh]" />}
 

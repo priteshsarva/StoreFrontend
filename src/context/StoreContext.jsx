@@ -36,13 +36,13 @@ function hexToRgb(hex) {
 }
 // Item 4: text/foreground on a coloured surface is ONLY black or white, chosen
 // for contrast by relative luminance (WCAG). Light surface → near-black; dark → white.
-function luminance(hex) {
+export function luminance(hex) {
   const rgb = hexToRgb(hex);
   if (!rgb) return null;
   const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
-function contrastText(hex) {
+export function contrastText(hex) {
   const L = luminance(hex);
   return L !== null && L > 0.55 ? "#111111" : "#ffffff";
 }

@@ -70,7 +70,6 @@ export default function AtelierHome() {
   const catCards = useMemo(() => homeTiles(config, (groups || []).map((g) => ({ cat: g.cat, img: g.items.find((i) => i.thumbnail)?.thumbnail })).filter((t) => t.img), 3), [groups, config]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hero = config?.hero || {};
-  const storeName = config?.store_name || "";
   const shopAll = withStore("/c/all");
   const pdp = (p) => withStore(`/p/${p.dbName}/${p.productId}`);
 
@@ -99,13 +98,6 @@ export default function AtelierHome() {
   // Best-seller rail: arrow controls that actually slide the row.
   const railRef = useRef(null);
   const slide = (dir) => { const el = railRef.current; if (el) el.scrollBy({ left: dir * Math.round(el.clientWidth * 0.85), behavior: "smooth" }); };
-
-  const review = (Array.isArray(config?.reviews) && config.reviews.length)
-    ? null // if the vendor added review images, show the image slider instead of the canned quote
-    : {
-        quote: "Effortless style, timeless appeal. Every garment is designed with precision to bring confidence, comfort, and contemporary elegance to your wardrobe.",
-        by: storeName || "A happy customer",
-      };
 
   return (
     <div className="atelier bg-[var(--store-bg)] text-[var(--color-ink)]">
@@ -233,17 +225,11 @@ export default function AtelierHome() {
       <FeaturedBrands />
 
       {/* ---------------- TESTIMONIAL ---------------- */}
-      <section className="mt-[70px] md:mt-[120px] py-[70px] md:py-[110px] px-6" style={{ background: "var(--color-panel)" }}>
-        {review ? (
-          <div className="max-w-[820px] mx-auto text-center">
-            <p className="a-quote text-[19px] md:text-[27px] leading-[1.5] text-[var(--color-ink)]">“{review.quote}”</p>
-            <div className="mt-8 text-[13px] uppercase tracking-[0.16em]">{review.by}</div>
-            <div className="mt-3 tracking-[0.3em] text-[var(--color-ink)]">★★★★★</div>
-          </div>
-        ) : (
+      {Array.isArray(config?.reviews) && config.reviews.length > 0 && (
+        <section className="mt-[70px] md:mt-[120px] py-[70px] md:py-[110px] px-6" style={{ background: "var(--color-panel)" }}>
           <div className="max-w-[1100px] mx-auto"><ReviewsSlider images={config.reviews} /></div>
-        )}
-      </section>
+        </section>
+      )}
 
       {/* ---------------- CAMPAIGN BANNER ---------------- */}
       {bannerImg && (

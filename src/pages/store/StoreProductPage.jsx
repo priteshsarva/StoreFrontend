@@ -11,6 +11,8 @@ import { ecom, toItem } from "../../lib/analytics";
 import ProductRail from "../../components/store/ProductRail";
 import SectionHeading from "../../components/store/SectionHeading";
 import ProductExtras from "../../components/store/ProductExtras";
+import BoxPicker from "../../components/store/BoxPicker";
+import { storeLayout } from "../../components/store/storeLayouts";
 
 export default function StoreProductPage() {
   const { dbName, id } = useParams();
@@ -25,10 +27,11 @@ export default function StoreProductPage() {
   const [size, setSize] = useState("");
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
+  const [boxId, setBoxId] = useState(""); // optional paid box
 
   useEffect(() => {
     let cancelled = false;
-    setData(null); setError(null); setActiveImg(0); setSize(""); setQty(1); setAdded(false);
+    setData(null); setError(null); setActiveImg(0); setSize(""); setQty(1); setAdded(false); setBoxId("");
     api.product(dbName, id).then((d) => {
       if (cancelled) return;
       setData(d);
@@ -71,8 +74,13 @@ export default function StoreProductPage() {
   const needsSize = isSized && product.sizes?.length > 0;
   const canOrder = product.inStock && (!needsSize || size);
 
+  // With a box picked, the line that goes to the cart is "Product + Box" at the combined price.
+  const box = data.boxes?.items.find((b) => b.id === boxId);
+  const line = box ? { ...product, productName: `${product.productName} + ${box.title}`, price: product.price + box.price, boxId: box.id } : product;
+  const boxPicker = product.inStock && <BoxPicker boxes={data.boxes} value={boxId} onChange={setBoxId} price={product.price} />;
+
   function handleAddToCart() {
-    add(product, qty, size);
+    add(line, qty, size);
     setAdded(true);
     setTimeout(() => setAdded(false), 1800);
   }
@@ -81,8 +89,8 @@ export default function StoreProductPage() {
     navigate(withStore("/checkout"), {
       state: {
         quickItem: {
-          product_id: product.productId, db_name: product.dbName, size,
-          name: product.productName, image: product.thumbnail, price: product.price, qty,
+          product_id: product.productId, db_name: product.dbName, size, box_id: line.boxId,
+          name: line.productName, image: product.thumbnail, price: line.price, qty,
         },
       },
     });
@@ -106,6 +114,12 @@ export default function StoreProductPage() {
   const parentLabel = (config?.nav?.items || []).find((i) => i.category === parentCat)?.label
     || (parentCat ? parentCat.charAt(0).toUpperCase() + parentCat.slice(1) : "");
   const subCat = product.catName && product.catName.toLowerCase() !== String(parentCat).toLowerCase() ? product.catName : null;
+
+  const Product = storeLayout(config)?.Product;
+  if (Product) {
+    return <Product {...{ product, images, similar, parentCat, parentLabel, subCat, activeImg, setActiveImg, size, setSize, qty, setQty, isSized, needsSize, canOrder, added, boxPicker, unitPrice: line.price }}
+      onAdd={handleAddToCart} onBuy={handleBuyNow} onRequestSize={requestSize} />;
+  }
 
   return (
     <div className="max-w-screen-xl mx-auto px-4 lg:px-6 py-6 pb-24 md:pb-6">
@@ -195,6 +209,8 @@ export default function StoreProductPage() {
             </button>
           )}
 
+          {boxPicker}
+
           <div className="flex items-stretch gap-3 mb-6">
             <div className="flex items-center border border-line-strong">
               <button onClick={() => setQty((n) => Math.max(1, n - 1))} className="w-11 h-12 text-lg text-ink-soft hover:text-ink" aria-label="Decrease quantity">−</button>
@@ -240,7 +256,7 @@ export default function StoreProductPage() {
       {/* mobile sticky action bar — sits just above the bottom tab bar */}
       <div className="md:hidden fixed inset-x-0 z-40 bg-paper border-t border-line px-4 py-3 flex items-center gap-3" style={{ bottom: "calc(var(--mnav-h) + env(safe-area-inset-bottom))" }}>
         <div className="shrink-0">
-          <div className="price text-lg text-ink leading-none">{inr(product.price)}</div>
+          <div className="price text-lg text-ink leading-none">{inr(line.price)}</div>
           {needsSize && !size && <div className="text-[11px] text-rose-700 mt-0.5">Select a size</div>}
         </div>
         <button onClick={handleAddToCart} disabled={!canOrder} className="btn btn-outline flex-1 px-2">

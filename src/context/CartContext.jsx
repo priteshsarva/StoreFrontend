@@ -18,18 +18,20 @@ export function CartProvider({ children }) {
   // size is informational only (the catalogue has no per-size SKU/stock). The
   // order-creation API re-fetches product_name from the server, so size can't
   // ride on that field — checkout folds it into the order's free-text note instead.
+  // A product with a paid box carries `boxId` (name and price already include it), and
+  // stays its own cart line next to the same product without one.
   function add(product, qty = 1, size = "") {
     api?.track("add_to_cart", { product_id: product.productId, db_name: product.dbName, value: product.price });
     ecom("add_to_cart", { items: [toItem(product, qty)], value: (Number(product.price) || 0) * qty });
     setItems((prev) => {
-      const i = prev.findIndex((x) => x.product_id === product.productId && x.db_name === product.dbName && x.size === size);
+      const i = prev.findIndex((x) => x.product_id === product.productId && x.db_name === product.dbName && x.size === size && x.box_id === product.boxId);
       if (i >= 0) {
         const next = [...prev];
         next[i] = { ...next[i], qty: next[i].qty + qty };
         return next;
       }
       return [...prev, {
-        product_id: product.productId, db_name: product.dbName, size,
+        product_id: product.productId, db_name: product.dbName, size, box_id: product.boxId,
         name: product.productName, image: product.thumbnail, price: product.price, qty,
       }];
     });

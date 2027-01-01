@@ -1,7 +1,7 @@
 // Category / search listing with a compact, collapsible filter rail: category
 // (on the all-shop), sub-category, brand, size, price, and availability. Every
 // filter is reflected in the URL query so a filtered view is shareable.
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useRef, useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams, Link } from "react-router-dom";
 import { SlidersHorizontal, X, ChevronDown } from "lucide-react";
 import { useStore } from "../../context/StoreContext";
@@ -9,6 +9,7 @@ import { withStore, isHiddenCategory } from "../../lib/tenant";
 import { useAutoRefresh } from "../../lib/useAutoRefresh";
 import ProductCard from "../../components/store/ProductCard";
 import PriceRange from "../../components/store/PriceRange";
+import { storeLayout } from "../../components/store/storeLayouts";
 
 const SORTS = [
   ["featured", "Featured"],
@@ -71,12 +72,24 @@ export default function StoreCategoryPage() {
     ...(priceMax && { price_max: priceMax }),
   }), [listCategory, q, subcat, sort, stock, brandsSel, subSel, sizesSel, priceMin, priceMax]);
 
-  // reload from page 1 whenever any filter changes (or on focus/visibility refresh)
+  // Reload from page 1 whenever a filter changes. A focus/visibility refresh with the
+  // same filters only updates what is already listed — cards open in a new tab, so
+  // restarting would lose the shopper's place every time they come back.
+  const listed = useRef("");
   useEffect(() => {
-    setLoading(true); setPage(1);
-    api.products({ ...queryParams, page: 1, limit: 12 })
-      .then((r) => { setProducts(r.results); setHasMore(r.hasMore); })
-      .finally(() => setLoading(false));
+    const key = JSON.stringify(queryParams);
+    const again = listed.current === key && products.length > 0;
+    const limit = again ? Math.min(products.length, 96) : 12;
+    listed.current = key;
+    if (!again) { setLoading(true); setPage(1); }
+    api.products({ ...queryParams, page: 1, limit })
+      .then((r) => {
+        if (listed.current !== key) return; // filters changed meanwhile
+        if (again) { setProducts((prev) => [...r.results, ...prev.slice(limit)]); return; }
+        setProducts(r.results); setHasMore(r.hasMore);
+      })
+      .catch(() => {})
+      .finally(() => { if (!again) setLoading(false); });
   }, [JSON.stringify(queryParams), refresh]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function loadMore() {
@@ -145,6 +158,11 @@ export default function StoreCategoryPage() {
       activeCount={activeCount} onClear={clearAll}
     />
   );
+
+  const Listing = storeLayout(config)?.Listing;
+  if (Listing) {
+    return <Listing {...{ title, q, isAll, category, categories, facets, subcat, brandsSel, toggleBrand, patch, products, hasMore, loading, loadMore, activeCount, clearAll, sort }} sorts={SORTS} filters={Sidebar} />;
+  }
 
   return (
     <div className="max-w-screen-xl mx-auto px-4 lg:px-6 py-8">

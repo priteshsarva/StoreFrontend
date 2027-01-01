@@ -11,6 +11,18 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const ua = request.headers.get("user-agent") || "";
+    // Visitor location for first-party analytics (the portal's visitor map). Cloudflare
+    // already knows the city for every request — hand it to the page so the tracker
+    // can attach it to events. City-level only; the IP address is never exposed/stored.
+    if (url.pathname === "/__geo") {
+      const cf = request.cf || {};
+      const n = (v) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+      return Response.json(
+        { country: cf.country || null, region: cf.region || null, city: cf.city || null, lat: n(cf.latitude), lon: n(cf.longitude) },
+        { headers: { "cache-control": "private, no-store" } }
+      );
+    }
+
     const isDoc = url.pathname === "/" || (request.headers.get("accept") || "").includes("text/html");
 
     // Fast path: everything that isn't a crawler fetching an HTML page.

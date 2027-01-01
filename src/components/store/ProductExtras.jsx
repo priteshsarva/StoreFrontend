@@ -6,7 +6,7 @@
 // The prepaid banner is rendered inline near the price (see StoreProductPage).
 // Every block is optional; nothing shows unless the vendor enabled it.
 import React, { useState } from "react";
-import { Truck, RotateCcw, ShieldCheck, ChevronDown, MessageCircle } from "lucide-react";
+import { Truck, RotateCcw, ShieldCheck, ChevronDown, MessageCircle, Monitor, Phone, Video, Package } from "lucide-react";
 
 function Trust({ Icon, title, sub }) {
   return (
@@ -22,7 +22,7 @@ function Accordion({ title, body }) {
   const [open, setOpen] = useState(false);
   if (!body || !body.trim()) return null;
   return (
-    <div className="border-b border-line">
+    <div className="px-acc border-b border-line">
       <button type="button" onClick={() => setOpen((o) => !o)}
         className="w-full flex items-center justify-between gap-3 py-4 text-left" aria-expanded={open}>
         <span className="text-[13px] font-semibold uppercase tracking-[0.1em] text-ink">{title}</span>
@@ -38,10 +38,10 @@ function Accordion({ title, body }) {
 }
 
 const STEPS = [
-  { n: "01", t: "Order now", d: "Choose your product and place the order." },
-  { n: "02", t: "We call you", d: "Our team calls to confirm your order and details." },
-  { n: "03", t: "Video call on request", d: "Want to see it live? Ask on the call and we'll show you on video." },
-  { n: "04", t: "Delivery", d: "Delivered to your doorstep." },
+  { n: "01", Icon: Monitor, t: "Order now", d: "Choose your product and place the order." },
+  { n: "02", Icon: Phone, t: "We call you", d: "Our team calls to confirm your order and details." },
+  { n: "03", Icon: Video, t: "Video call on request", d: "Want to see it live? Ask on the call and we'll show you on video." },
+  { n: "04", Icon: Package, t: "Delivery", d: "Delivered to your doorstep." },
 ];
 
 const wa = (num, text) => `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
@@ -88,7 +88,7 @@ export default function ProductExtras({ config, product }) {
 
       {/* trust badges (+ optional shipping-days line) */}
       {pp.shipping?.enabled && (
-        <div className="border-y border-line py-5 mb-8">
+        <div className="px-trust border-y border-line py-5 mb-8">
           {pp.shipping.days && (
             <p className="font-semibold text-[13px] mb-4 uppercase tracking-wide text-ink">
               Shipping days: <span className="font-normal text-ink-soft">{pp.shipping.days}</span>
@@ -113,14 +113,15 @@ export default function ProductExtras({ config, product }) {
 
       {/* how it works */}
       {hasHow && (
-        <div className="mb-6">
+        <div className="px-how mb-6">
           <div className="flex items-center gap-3 mb-5">
             <span className="text-[13px] font-bold uppercase tracking-[0.16em] text-ink-soft">How it works</span>
             <span className="flex-1 h-px bg-line" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="px-steps grid grid-cols-2 gap-3">
             {STEPS.map((s) => (
-              <div key={s.n} className="relative border border-line rounded-xl p-4 bg-panel">
+              <div key={s.n} className="px-step relative border border-line rounded-xl p-4 bg-panel">
+                <span className="px-ic" aria-hidden="true"><s.Icon size={19} /></span>
                 <span className="absolute top-3 right-3 text-[11px] font-bold text-muted">{s.n}</span>
                 <p className="text-[12.5px] font-bold uppercase tracking-[0.06em] text-ink mt-1 mb-1.5 leading-tight">{s.t}</p>
                 <p className="text-[12px] text-muted leading-snug m-0">{s.d}</p>

@@ -249,18 +249,12 @@ export default function RedlineHome() {
       <FeaturedBrands />
 
       {/* ---------------- REVIEWS ---------------- */}
-      <section className="mt-[50px] md:mt-[80px] py-[50px] md:py-[70px] bg-[var(--color-panel)] border-t border-[var(--color-line)]">
-        <h2 className="r-display text-[22px] md:text-[32px] uppercase text-center mb-8">Top Reviews</h2>
-        {Array.isArray(config?.reviews) && config.reviews.length
-          ? <div className="max-w-[1100px] mx-auto px-4"><ReviewsSlider images={config.reviews} /></div>
-          : (
-            <div className="max-w-[760px] mx-auto text-center px-6">
-              <div className="tracking-[0.3em]" style={{ color: "var(--color-ink)" }}>★★★★★</div>
-              <p className="text-[18px] md:text-[22px] leading-relaxed mt-4">“Perfect fit and finish. The upgrade looks incredible — quality is obvious. Highly recommend.”</p>
-              <div className="mt-5 text-[13px] uppercase tracking-[0.16em] font-semibold">{storeName || "A happy customer"}</div>
-            </div>
-          )}
-      </section>
+      {Array.isArray(config?.reviews) && config.reviews.length > 0 && (
+        <section className="mt-[50px] md:mt-[80px] py-[50px] md:py-[70px] bg-[var(--color-panel)] border-t border-[var(--color-line)]">
+          <h2 className="r-display text-[22px] md:text-[32px] uppercase text-center mb-8">Top Reviews</h2>
+          <div className="max-w-[1100px] mx-auto px-4"><ReviewsSlider images={config.reviews} /></div>
+        </section>
+      )}
 
       {!groups && <div className="min-h-[40vh]" />}
 

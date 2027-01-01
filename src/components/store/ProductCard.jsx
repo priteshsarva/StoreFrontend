@@ -6,8 +6,15 @@ import { useStore } from "../../context/StoreContext";
 import { inr } from "../../lib/money";
 import { withStore } from "../../lib/tenant";
 import { observeImpression } from "../../lib/track";
+import { storeLayout } from "./storeLayouts";
 
 export default function ProductCard({ product }) {
+  const { config } = useStore();
+  const Card = storeLayout(config)?.Card || DefaultCard;
+  return <Card product={product} />;
+}
+
+function DefaultCard({ product }) {
   const wl = useWishlist();
   const { config } = useStore();
   // Count this product as "shown" (an impression) once it scrolls into view.

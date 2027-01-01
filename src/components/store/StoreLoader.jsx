@@ -36,6 +36,8 @@ const LAYOUT_COLORS = {
   chrono: [PAPER, "#141414"],
   carry: ["#ffffff", "#1F1F1F"],
   drip: ["#ffffff", "#080808"],
+  meridian: ["#ffffff", "#0a0a0a"],
+  amber: ["#ffffff", "#94632f"],
 };
 function loaderColors(look) {
   const branded = look?.theme?.primary && paletteMode(look.theme) !== "default";

@@ -110,9 +110,9 @@ function Rail({ title, items, pdp }) {
 }
 
 const FEATURES = [
-  { Icon: Truck, label: "Fast Shipping" },
+  { Icon: Truck, label: "Shipping info", to: "/policy/shipping" },
   { Icon: ShieldCheck, label: "Secure Checkout" },
-  { Icon: RotateCcw, label: "Easy Returns" },
+  { Icon: RotateCcw, label: "Returns policy", to: "/policy/returns" },
   { Icon: Headphones, label: "Support" },
 ];
 
@@ -174,7 +174,7 @@ export default function DripHome() {
   const featuredBrands = brandItems.length
     ? brandItems.slice(0, 4).map((b) => b.label || b.brand)
     : homeCats.slice(0, 4).map(cap);
-  const aboutText = config?.about || "We hand-pick every pair — authentic sneakers and streetwear built for the culture. Fresh drops, honest prices, and fast, reliable delivery so you can cop with confidence.";
+  const aboutText = config?.about || `Welcome to ${storeName || "our store"}. Browse our latest collection.`;
 
   return (
     <div className="drip" style={{ ...css, background: "var(--d-paper)", color: "var(--d-ink)" }}>
@@ -229,12 +229,15 @@ export default function DripHome() {
       {/* ---------------- TRUST STRIP ---------------- */}
       <section className="border-y" style={{ borderColor: "var(--d-line)", background: "var(--d-grey)" }}>
         <div className="max-w-[1280px] mx-auto px-5 md:px-8 py-5 grid grid-cols-2 md:grid-cols-4 gap-4">
-          {FEATURES.map(({ Icon, label }) => (
-            <div key={label} className="flex items-center justify-center gap-2.5">
+          {FEATURES.map(({ Icon, label, to }) => {
+            const Tag = to ? Link : "div";
+            return (
+            <Tag key={label} {...(to && { to: withStore(to) })} className="flex items-center justify-center gap-2.5">
               <Icon size={18} strokeWidth={1.6} style={{ color: "var(--d-ink)" }} />
               <span className="text-[11px] md:text-[12px] uppercase tracking-[0.1em] font-semibold" style={{ color: "var(--d-ink)" }}>{label}</span>
-            </div>
-          ))}
+            </Tag>
+            );
+          })}
         </div>
       </section>
 

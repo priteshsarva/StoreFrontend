@@ -13,6 +13,9 @@ import RedlineHome from "./RedlineHome";
 import HavenHome from "./HavenHome";
 import CarryHome from "./CarryHome";
 import DripHome from "./DripHome";
+import MeridianHome from "./MeridianHome";
+import AmberHome from "./AmberHome";
+import { activePreset } from "../../lib/tenant";
 
 // Pick the home layout for the resolved config (null while config is loading).
 function homePage(config) {
@@ -20,8 +23,7 @@ function homePage(config) {
 
   // ?preset= overrides the saved layout WITHOUT persisting — powers the portal's
   // live layout preview so an owner can see each template before committing.
-  const override = new URLSearchParams(window.location.search).get("preset");
-  const preset = override || config.preset;
+  const preset = activePreset(config);
 
   // hand-built full-page templates selected by preset id (no section list)
   if (preset === "velocity") return <VelocityHome variant="velocity" />;
@@ -31,6 +33,8 @@ function homePage(config) {
   if (preset === "haven") return <HavenHome />;
   if (preset === "carry") return <CarryHome />;
   if (preset === "drip") return <DripHome />;
+  if (preset === "meridian") return <MeridianHome />;
+  if (preset === "amber") return <AmberHome />;
   if (preset === "original") return <OriginalHome />;
 
   // vendor explicitly configured a custom section layout → render that

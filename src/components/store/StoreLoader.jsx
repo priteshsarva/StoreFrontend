@@ -19,6 +19,8 @@ import { homeLoad } from "../../lib/storeApi";
 const INTRO_MS = 3600;        // the choreography above always plays in full
 const EXIT_MS = 1800;         // others fade .5s, then the centre word zooms 1.3s
 const REVEAL_MS = 500;        // site fades in
+const FADE_MS = 500;          // quick reveal when data is ready before the intro ends
+const FAST_MIN_MS = 900;      // …but let the name form first so it doesn't flash past
 const THEME_WAIT_MS = 3000;   // first-ever visit: hold the start until colours are known
 const NO_PRODUCTS_MS = 800;   // config ready but nothing requested → nothing to wait for
 const IMAGES_MS = 6000;       // products are in; wait at most this long for visible images
@@ -121,8 +123,13 @@ export default function StoreLoader() {
       productsAt = productsAt || now;
       if (now - productsAt < 150) return; // let React put the products on the page
       if (!visibleImagesLoaded() && now - productsAt < IMAGES_MS) return;
-      if (!calm && now - started < INTRO_MS) return;
       try { sessionStorage.removeItem(reloadKey(slug)); } catch { /* storage blocked */ }
+      // Data's in. Now that config/menu/facets are cached it usually arrives before
+      // the full choreography ends — so cut the intro short with a quick fade rather
+      // than hold for the whole animation + zoom. A small floor lets the store name
+      // form first. Slow loads (past INTRO_MS) still get the full zoom reveal below.
+      if (!calm && now - started < FAST_MIN_MS) return;
+      if (!calm && now - started < INTRO_MS) { setStage("fade"); clearInterval(id); return; }
       setStage("exit");
       clearInterval(id);
     }, 60);
@@ -141,6 +148,10 @@ export default function StoreLoader() {
     }
     if (stage === "reveal") {
       const t = setTimeout(() => setStage("done"), REVEAL_MS);
+      return () => clearTimeout(t);
+    }
+    if (stage === "fade") {
+      const t = setTimeout(() => setStage("done"), FADE_MS);
       return () => clearTimeout(t);
     }
     return undefined;
@@ -205,6 +216,7 @@ export default function StoreLoader() {
           -webkit-font-smoothing: antialiased;
         }
         .spp-l[data-stage="reveal"] { opacity: 0; pointer-events: none; transition: opacity ${REVEAL_MS}ms cubic-bezier(.5,1,.89,1); }
+        .spp-l[data-stage="fade"] { opacity: 0; pointer-events: none; transition: opacity ${FADE_MS}ms cubic-bezier(.5,1,.89,1); }
         .spp-l__cols { display: flex; justify-content: space-between; height: 100%; line-height: 1.15; box-sizing: border-box; padding: clamp(16px, 3vh, 32px) 0; }
         .spp-l__col { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; height: 100%; }
         .spp-l__item { white-space: pre; }
